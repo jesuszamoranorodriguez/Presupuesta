@@ -14,6 +14,7 @@ import {
 } from "@/actions/presupuestos";
 import { FormularioEditarPresupuesto } from "@/components/presupuestos/FormularioEditarPresupuesto";
 import { FormularioPartida } from "@/components/presupuestos/FormularioPartida";
+import { GeneradorIA } from "@/components/presupuestos/GeneradorIA";
 import { InsigniaConfianza } from "@/components/presupuestos/InsigniaConfianza";
 import { InsigniaEstado } from "@/components/presupuestos/InsigniaEstado";
 import { PrecioEstimado } from "@/components/presupuestos/PrecioEstimado";
@@ -50,6 +51,7 @@ type Props = {
     aviso?: string;
     editar?: string;
     nueva?: string;
+    ia?: string;
   }>;
 };
 
@@ -151,6 +153,9 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
     (partida) => !partida.precio_confirmado,
   ).length;
   const hayEstimados = sinConfirmar > 0;
+  const hayConfianzaBaja = lineas.some(
+    (partida) => partida.confianza === "bajo",
+  );
   const urlBase = `/panel/presupuestos/${id}`;
 
   const mensajes: { tono: Tono; texto: string }[] = [];
@@ -196,6 +201,14 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
     mensajes.push({
       tono: "exito",
       texto: "Todos los precios están confirmados.",
+    });
+  }
+
+  if (parametros.ia === "guardadas") {
+    mensajes.push({
+      tono: "exito",
+      texto:
+        "Partidas generadas por la IA guardadas. Revísalas y confirma los precios antes de validar.",
     });
   }
 
@@ -277,6 +290,15 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
         </section>
       </div>
 
+      {editable ? (
+        <GeneradorIA
+          key={presupuesto.ia_generado_en ?? "sin-generar"}
+          presupuestoId={id}
+          descripcionInicial={presupuesto.descripcion_averia ?? ""}
+          tienePartidasIA={lineas.some((partida) => partida.origen === "ia")}
+        />
+      ) : null}
+
       <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-10">
         <section id="partidas" className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -299,6 +321,13 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
               </EnlaceBoton>
             ) : null}
           </div>
+
+          {hayConfianzaBaja ? (
+            <Aviso tono="aviso" className="mt-4">
+              Hay partidas con confianza baja. Conviene una visita presencial
+              antes de cerrar el precio.
+            </Aviso>
+          ) : null}
 
           {mostrarFormulario && editable ? (
             <div className="mt-5 border border-plano/40 bg-plano/5 p-5 sm:p-6">
@@ -499,7 +528,8 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
                   sin confirmar
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-                  Revísalos antes de enviar el presupuesto al cliente.
+                  No se puede validar ni enviar el presupuesto al cliente hasta
+                  confirmarlos.
                 </p>
                 {editable ? (
                   <form action={confirmarTodosPrecios} className="mt-3">
@@ -521,7 +551,7 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
 
             <div className="mt-6 space-y-3 border-t border-tinta/10 pt-5">
               {presupuesto.estado === "borrador" ? (
-                lineas.length ? (
+                lineas.length && !hayEstimados ? (
                   <form action={validarPresupuesto}>
                     <input
                       type="hidden"
@@ -537,8 +567,13 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
                   </form>
                 ) : (
                   <p className="text-sm leading-relaxed text-tinta/60">
-                    Añade al menos una partida para poder validar el
-                    presupuesto.
+                    {hayEstimados
+                      ? `Confirma los ${sinConfirmar} ${
+                          sinConfirmar === 1
+                            ? "precio estimado"
+                            : "precios estimados"
+                        } para poder validar y enviar el presupuesto.`
+                      : "Añade al menos una partida para poder validar el presupuesto."}
                   </p>
                 )
               ) : null}

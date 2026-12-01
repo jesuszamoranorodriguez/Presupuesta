@@ -339,6 +339,18 @@ export async function validarPresupuesto(formData: FormData): Promise<void> {
     redirect(`/panel/presupuestos/${id}?aviso=sin-partidas`);
   }
 
+  // Puerta del humano en el bucle: ningún presupuesto con precios estimados
+  // puede validarse y, por tanto, enviarse al cliente.
+  const { count: sinConfirmar } = await supabase
+    .from("partidas")
+    .select("id", { count: "exact", head: true })
+    .eq("presupuesto_id", id)
+    .eq("precio_confirmado", false);
+
+  if (sinConfirmar) {
+    redirect(`/panel/presupuestos/${id}?aviso=precios-pendientes`);
+  }
+
   const { data } = await supabase
     .from("presupuestos")
     .update({

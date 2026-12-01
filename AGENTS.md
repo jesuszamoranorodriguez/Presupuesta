@@ -7,12 +7,13 @@
 ## Proyecto
 **Presupuesta**: web para autónomos de reformas y reparaciones (fontaneros, electricistas, albañiles).
 
-Flujo: el profesional sube una foto o describe la avería → Gemini (con visión) propone un presupuesto con materiales, horas de mano de obra y costes → el profesional lo revisa y valida → se envía al cliente por un enlace → el cliente lo acepta → el presupuesto aceptado se convierte en factura.
+Flujo: el profesional describe la avería con texto → Groq (salida estructurada) propone materiales, horas y precios orientativos → el profesional revisa y confirma los precios → valida → se envía al cliente por un enlace → el cliente lo acepta → el presupuesto aceptado se convierte en factura. El análisis de fotos queda fuera de esta versión; el bucket privado se conserva para el futuro.
 
 ## Stack
 - **Next.js (App Router) + TypeScript + Tailwind**, en `web/` (dentro de este repo). Ya creado.
-- **Supabase**: base de datos, autenticación y almacenamiento de las fotos.
-- **Gemini solo desde el servidor** (Route Handlers / Server Actions). Nunca llamarlo desde el cliente ni exponer la clave.
+- **Supabase**: base de datos, autenticación y bucket privado de fotos (sin uso en la fase 3; reservado para una versión futura).
+- **Groq solo desde el servidor** (Route Handlers / Server Actions), vía su API compatible con OpenAI. Nunca llamarlo desde el cliente ni exponer la clave.
+- `lib/ia` es independiente del proveedor: interfaz `ProveedorIA`, adaptador `groq` y fábrica controlada por `IA_PROVEEDOR`. Para volver a Gemini solo hace falta añadir un adaptador.
 - Despliegue en **Vercel**.
 
 ## Reglas no negociables
@@ -30,7 +31,8 @@ Flujo: el profesional sube una foto o describe la avería → Gemini (con visió
 
 ## Estado real del repo (verificado)
 - Repo git local con remoto `origin` (`github.com/jesuszamoranorodriguez/Sistemas-de-Aprendizaje-Autom-tico`).
-- `web/` existe: Next.js **16.4.6**, React 19, Tailwind 4, App Router con `src/`. Fases 0 y 1 hechas: portada, acceso con email/contraseña, onboarding fiscal, `profiles` con RLS y bucket privado de fotos. Gemini aún no está conectado.
+- `web/` existe: Next.js **16.4.6**, React 19, Tailwind 4, App Router con `src/`. Fases 0 y 1 hechas: portada, acceso con email/contraseña, onboarding fiscal, `profiles` con RLS y bucket privado de fotos.
+- Fase 3: `lib/ia` (zod + prompt en español + adaptador Groq), `POST /api/ia/generar`, formulario de revisión en el detalle del presupuesto y partidas guardadas con `origen='ia'`, `confianza` y `precio_confirmado=false`. Modelo recomendado: `openai/gpt-oss-120b` (structured outputs `strict`). La validación está bloqueada mientras queden precios sin confirmar.
 - `web/src/proxy.ts` refresca la sesión de Supabase (Next 16 renombró `middleware.ts` a `proxy.ts`; con `src/` va dentro de `src/`).
 - `web/AGENTS.md` lo regenera `next dev` en cada arranque: se versiona y no se edita a mano.
 - Config de OpenCode en `opencode.json` (raíz del repo): plugins `@plannotator/opencode` y `envsitter-guard`; MCP `supabase` (remoto, `project_ref=hzdvmjvnruilepdpajvg`) y `chrome-devtools` (local, vía `npx`).

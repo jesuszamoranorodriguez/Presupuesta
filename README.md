@@ -1,18 +1,18 @@
 # Presupuesta
 
-Web para autónomos de reformas y reparaciones. El profesional hace una foto o
-describe la avería, la IA propone un presupuesto con materiales y horas, él
-revisa y valida los precios, y el cliente lo acepta desde un enlace.
+Web para autónomos de reformas y reparaciones. El profesional describe la avería con texto, la IA propone materiales, horas
+y precios orientativos, él revisa y confirma los precios, y el cliente lo acepta desde un enlace.
 
 ## Estado
 
-Fase 2 completada: Supabase conectado, acceso con email y contraseña, perfil
-fiscal por cuenta y fotos en un bucket privado. Cada profesional gestiona sus
-clientes y crea presupuestos manuales con partidas, totales automáticos e IVA
-del 21 % o el 10 %. Los presupuestos aceptados o facturados quedan protegidos y
-nada se envía al cliente sin revisión previa. La confirmación de email sigue
-desactivada durante el desarrollo. Gemini llega en la fase 3 y el envío y la
-aceptación por enlace en la fase 4.
+Fase 3 completada: Supabase conectado, acceso con email y contraseña, perfil
+fiscal por cuenta y bucket privado de fotos reservado para una versión futura.
+Cada profesional gestiona sus clientes y crea presupuestos manuales con
+partidas, totales automáticos e IVA del 21 % o el 10 %. Describe la avería con
+texto y Groq genera partidas estimadas que él debe revisar y confirmar: nada se
+envía al cliente sin ese paso. Los presupuestos aceptados o facturados quedan
+protegidos. La confirmación de email sigue desactivada durante el desarrollo;
+el envío y la aceptación por enlace llegan en la fase 4.
 
 ## Requisitos
 
@@ -58,8 +58,9 @@ Están documentadas en `web/.env.example`:
 | `NEXT_PUBLIC_SUPABASE_URL` | Público |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Público |
 | `SUPABASE_SECRET_KEY` | Solo servidor |
-| `GEMINI_API_KEY` | Solo servidor |
-| `GEMINI_MODEL` | Solo servidor |
+| `IA_PROVEEDOR` | Solo servidor (`groq`) |
+| `GROQ_API_KEY` | Solo servidor |
+| `GROQ_MODEL` | Solo servidor (`openai/gpt-oss-120b`) |
 | `NEXT_PUBLIC_SITE_URL` | Público |
 
 `NEXT_PUBLIC_SITE_URL` debe ser la URL final en producción: se usa para los
