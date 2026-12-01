@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { BotonImprimir } from "@/components/facturas/BotonImprimir";
+import { QrFactura } from "@/components/facturas/QrFactura";
 import { Aviso } from "@/components/ui/Aviso";
 import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { perfilCompleto, requerirSesion } from "@/lib/auth";
@@ -231,12 +232,7 @@ async function ContenidoFactura({ params, searchParams }: Props) {
               </dd>
             </div>
           </dl>
-          <div className="mt-4">
-            <p className="text-tinta/55 text-sm">Contenido QR</p>
-            <p className="mt-1 break-all rounded-none border border-tinta/15 bg-tinta/[0.03] p-3 font-mono text-xs text-tinta/75">
-              {factura.qr_contenido}
-            </p>
-          </div>
+          <QrFactura value={factura.qr_contenido} />
         </section>
       </article>
     </main>
