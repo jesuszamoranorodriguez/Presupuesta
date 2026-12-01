@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { erroresDe, numero, texto, valoresDe } from "@/lib/formularios";
+import { erroresDe, esUuid, numero, texto, valoresDe } from "@/lib/formularios";
 import { createClient } from "@/lib/supabase/server";
 import {
   esquemaEditarPresupuesto,
@@ -371,6 +371,81 @@ export async function validarPresupuesto(formData: FormData): Promise<void> {
   revalidatePath(`/panel/presupuestos/${id}`);
 
   redirect(`/panel/presupuestos/${id}?validado=1`);
+}
+
+export async function enviarPresupuesto(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/entrar");
+  }
+
+  const id = texto(formData, "presupuesto_id");
+
+  if (!esUuid(id)) {
+    redirect("/panel/presupuestos?aviso=no-existe");
+  }
+
+  const { data: presupuesto } = await supabase
+    .from("presupuestos")
+    .select("id, estado, token_publico")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!presupuesto) {
+    redirect(`/panel/presupuestos/${id}?aviso=no-existe`);
+  }
+
+  if (presupuesto.estado !== "revisado") {
+    redirect(`/panel/presupuestos/${id}?aviso=no-revisado`);
+  }
+
+  const [{ count: totalLineas }, { count: sinConfirmar }] = await Promise.all([
+    supabase
+      .from("partidas")
+      .select("id", { count: "exact", head: true })
+      .eq("presupuesto_id", id),
+    supabase
+      .from("partidas")
+      .select("id", { count: "exact", head: true })
+      .eq("presupuesto_id", id)
+      .eq("precio_confirmado", false),
+  ]);
+
+  if (!totalLineas) {
+    redirect(`/panel/presupuestos/${id}?aviso=sin-partidas`);
+  }
+
+  if (sinConfirmar) {
+    redirect(`/panel/presupuestos/${id}?aviso=precios-pendientes`);
+  }
+
+  const { data, error } = await supabase
+    .from("presupuestos")
+    .update({
+      estado: "enviado",
+      enviado_en: new Date().toISOString(),
+      respondido_en: null,
+    })
+    .eq("id", id)
+    .eq("estado", "revisado")
+    .select("token_publico")
+    .maybeSingle();
+
+  if (error || !data) {
+    redirect(`/panel/presupuestos/${id}?aviso=no-enviado`);
+  }
+
+  revalidatePath("/panel");
+  revalidatePath("/panel/presupuestos");
+  revalidatePath(`/panel/presupuestos/${id}`);
+  revalidatePath(`/p/${data.token_publico}`);
+
+  redirect(`/panel/presupuestos/${id}?enviado=1#compartir`);
 }
 
 export async function eliminarPresupuesto(formData: FormData): Promise<void> {

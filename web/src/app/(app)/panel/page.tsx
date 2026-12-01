@@ -37,6 +37,8 @@ async function ContenidoPanel({ searchParams }: Props) {
 
   const supabase = await createClient();
 
+  await supabase.rpc("caducar_presupuestos_vencidos");
+
   const [borradores, enviados, aceptados, facturados, recientes] =
     await Promise.all([
       supabase

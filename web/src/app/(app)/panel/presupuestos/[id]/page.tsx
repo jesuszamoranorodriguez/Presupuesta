@@ -10,8 +10,10 @@ import {
 } from "@/actions/partidas";
 import {
   eliminarPresupuesto,
+  enviarPresupuesto,
   validarPresupuesto,
 } from "@/actions/presupuestos";
+import { CompartirEnlace } from "@/components/presupuestos/CompartirEnlace";
 import { FormularioEditarPresupuesto } from "@/components/presupuestos/FormularioEditarPresupuesto";
 import { FormularioPartida } from "@/components/presupuestos/FormularioPartida";
 import { GeneradorIA } from "@/components/presupuestos/GeneradorIA";
@@ -25,13 +27,20 @@ import { BotonEnvio } from "@/components/ui/BotonEnvio";
 import { clasesBoton, EnlaceBoton } from "@/components/ui/Boton";
 import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { perfilCompleto, requerirSesion } from "@/lib/auth";
-import { formatearFecha } from "@/lib/format/fecha";
+import { formatearFecha, formatearFechaHora } from "@/lib/format/fecha";
 import { formatearCantidad, formatearEuros } from "@/lib/format/moneda";
 import {
   esEditable,
+  ETIQUETAS_ACTOR,
   ETIQUETAS_ESTADO,
+  ETIQUETAS_EVENTO,
   ETIQUETAS_TIPO,
+  fechaLimiteRespuesta,
+  tieneEnlacePublico,
+  type ActorEventoPresupuesto,
+  type TipoEventoPresupuesto,
 } from "@/lib/presupuestos";
+import { urlPublicaPresupuesto } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -52,6 +61,7 @@ type Props = {
     editar?: string;
     nueva?: string;
     ia?: string;
+    enviado?: string;
   }>;
 };
 
@@ -59,6 +69,19 @@ const AVISOS: Record<string, { tono: Tono; texto: string }> = {
   "sin-partidas": {
     tono: "error",
     texto: "Añade al menos una partida antes de validar el presupuesto.",
+  },
+  "precios-pendientes": {
+    tono: "error",
+    texto:
+      "Confirma todos los precios estimados antes de validar o enviar el presupuesto.",
+  },
+  "no-revisado": {
+    tono: "error",
+    texto: "Primero valida el presupuesto antes de enviarlo al cliente.",
+  },
+  "no-enviado": {
+    tono: "error",
+    texto: "No hemos podido enviar el presupuesto. Inténtalo de nuevo.",
   },
   "no-borrador": {
     tono: "error",
@@ -109,6 +132,11 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
   }
 
   const supabase = await createClient();
+
+  // La caducidad se evalúa al leer; así el panel no muestra como «enviado»
+  // un presupuesto que ya ha superado su validez.
+  await supabase.rpc("caducar_presupuestos_vencidos");
+
   const { data: presupuesto } = await supabase
     .from("presupuestos")
     .select("*")
@@ -127,18 +155,24 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
         .maybeSingle()
     : { data: null };
 
-  const [{ data: partidas }, { data: clientes }] = await Promise.all([
-    supabase
-      .from("partidas")
-      .select("*")
-      .eq("presupuesto_id", id)
-      .order("orden", { ascending: true })
-      .order("creado_en", { ascending: true }),
-    supabase
-      .from("clientes")
-      .select("id, nombre")
-      .order("nombre", { ascending: true }),
-  ]);
+  const [{ data: partidas }, { data: clientes }, { data: eventos }] =
+    await Promise.all([
+      supabase
+        .from("partidas")
+        .select("*")
+        .eq("presupuesto_id", id)
+        .order("orden", { ascending: true })
+        .order("creado_en", { ascending: true }),
+      supabase
+        .from("clientes")
+        .select("id, nombre")
+        .order("nombre", { ascending: true }),
+      supabase
+        .from("presupuesto_eventos")
+        .select("id, tipo, actor, creado_en, datos")
+        .eq("presupuesto_id", id)
+        .order("creado_en", { ascending: true }),
+    ]);
 
   const parametros = await searchParams;
   const lineas = partidas ?? [];
@@ -156,6 +190,18 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
   const hayConfianzaBaja = lineas.some(
     (partida) => partida.confianza === "bajo",
   );
+  const mostrarEnlace = tieneEnlacePublico(presupuesto.estado);
+  const fechaLimite = fechaLimiteRespuesta(
+    presupuesto.enviado_en,
+    presupuesto.validez_dias,
+  );
+  const urlPublica = urlPublicaPresupuesto(presupuesto.token_publico);
+  const mensajeWhatsApp = `Hola${
+    cliente?.nombre ? ` ${cliente.nombre}` : ""
+  }, te envío el presupuesto «${presupuesto.titulo}» por ${formatearEuros(
+    presupuesto.total,
+  )}. Puedes verlo y aceptarlo o rechazarlo aquí: ${urlPublica}`;
+  const eventosOrdenados = eventos ?? [];
   const urlBase = `/panel/presupuestos/${id}`;
 
   const mensajes: { tono: Tono; texto: string }[] = [];
@@ -171,6 +217,14 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
     mensajes.push({
       tono: "exito",
       texto: "Presupuesto validado. Queda listo para enviar al cliente.",
+    });
+  }
+
+  if (parametros.enviado === "1") {
+    mensajes.push({
+      tono: "exito",
+      texto:
+        "Presupuesto enviado. Comparte el enlace con tu cliente para que pueda responder.",
     });
   }
 
@@ -579,15 +633,45 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
               ) : null}
 
               {presupuesto.estado === "revisado" ? (
-                <p className="text-sm leading-relaxed text-tinta/65">
-                  Validado. Puedes seguir ajustando las partidas mientras no lo
-                  envíes.
-                </p>
+                <div className="space-y-3">
+                  <p className="text-sm leading-relaxed text-tinta/65">
+                    Validado. Puedes seguir ajustando las partidas mientras no
+                    lo envíes.
+                  </p>
+                  {lineas.length && !hayEstimados ? (
+                    <form action={enviarPresupuesto}>
+                      <input
+                        type="hidden"
+                        name="presupuesto_id"
+                        value={id}
+                      />
+                      <BotonEnvio
+                        className="w-full"
+                        pendienteTexto="Enviando…"
+                      >
+                        Enviar al cliente
+                      </BotonEnvio>
+                    </form>
+                  ) : (
+                    <p className="text-sm leading-relaxed text-tinta/60">
+                      {hayEstimados
+                        ? "Confirma todos los precios antes de enviar."
+                        : "Añade al menos una partida antes de enviar."}
+                    </p>
+                  )}
+                </div>
               ) : null}
 
               {presupuesto.estado === "enviado" ? (
                 <Aviso tono="info">
-                  Enviado al cliente. Esperando respuesta.
+                  Enviado al cliente
+                  {presupuesto.enviado_en
+                    ? ` el ${formatearFecha(presupuesto.enviado_en)}`
+                    : ""}
+                  .{" "}
+                  {fechaLimite
+                    ? `Puede responder hasta el ${formatearFecha(fechaLimite)}.`
+                    : "Esperando respuesta."}
                 </Aviso>
               ) : null}
 
@@ -608,6 +692,24 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
 
               {presupuesto.estado === "facturado" ? (
                 <Aviso tono="exito">Presupuesto facturado.</Aviso>
+              ) : null}
+
+              {mostrarEnlace ? (
+                <div id="compartir" className="space-y-3 border-t border-tinta/10 pt-4">
+                  <CompartirEnlace
+                    url={urlPublica}
+                    mensajeWhatsApp={mensajeWhatsApp}
+                    abierto={parametros.enviado === "1"}
+                  />
+                  <a
+                    href={`/p/${presupuesto.token_publico}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-sm font-medium text-plano underline-offset-4 hover:underline"
+                  >
+                    Ver como cliente
+                  </a>
+                </div>
               ) : null}
             </div>
           </section>
@@ -632,6 +734,33 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
             />
           </div>
         </details>
+      ) : null}
+
+      {eventosOrdenados.length ? (
+        <section className="mt-10 border-t border-tinta/15 pt-6">
+          <h2 className="text-sm font-semibold text-tinta/70">Historial</h2>
+          <ol className="mt-3 space-y-3">
+            {eventosOrdenados.map((evento) => {
+              const tipo = evento.tipo as TipoEventoPresupuesto;
+              const actor = evento.actor as ActorEventoPresupuesto;
+
+              return (
+                <li key={evento.id} className="flex gap-3 text-sm">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-plano" />
+                  <div>
+                    <p className="font-medium">
+                      {ETIQUETAS_EVENTO[tipo] ?? evento.tipo}
+                    </p>
+                    <p className="mt-0.5 text-xs text-tinta/50">
+                      {ETIQUETAS_ACTOR[actor] ?? evento.actor} ·{" "}
+                      {formatearFechaHora(evento.creado_en)}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       ) : null}
 
       {editable ? (

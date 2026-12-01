@@ -32,8 +32,8 @@ export default async function Entrar({ searchParams }: Props) {
             Del aviso del cliente al presupuesto aceptado.
           </h2>
           <p className="mt-4 max-w-sm leading-relaxed text-papel/70">
-            Tu cuenta guarda los datos fiscales, las fotos de la avería y cada
-            presupuesto. Nada sale hacia el cliente sin tu visto bueno.
+            Tu cuenta guarda los datos fiscales, la descripción de la avería y
+            cada presupuesto. Nada sale hacia el cliente sin tu visto bueno.
           </p>
 
           <ul className="mt-7 hidden space-y-3 border-t border-papel/20 pt-6 text-sm leading-relaxed text-papel/65 sm:block">

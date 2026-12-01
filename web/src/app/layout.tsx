@@ -11,7 +11,7 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: "Presupuesta — presupuestos para autónomos de reformas",
   description:
-    "Haz una foto de la avería, revisa el presupuesto que propone la IA y envíalo al cliente por WhatsApp. Pensado para fontaneros, electricistas y albañiles.",
+    "Describe la avería, revisa el presupuesto que propone la IA y envíalo al cliente por WhatsApp. Pensado para fontaneros, electricistas y albañiles.",
 };
 
 export const viewport: Viewport = {

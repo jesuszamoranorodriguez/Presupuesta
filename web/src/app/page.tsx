@@ -3,9 +3,9 @@ import { HojaEjemplo } from "@/components/presupuestos/HojaEjemplo";
 
 const pasos = [
   {
-    titulo: "Haces la foto",
+    titulo: "Describes la avería",
     texto:
-      "O describes la avería con tus palabras. Una fuga, un cuadro eléctrico, un tabique que hay que rehacer.",
+      "Con tus palabras. Una fuga, un cuadro eléctrico, un tabique que hay que rehacer.",
   },
   {
     titulo: "Revisas el presupuesto",
@@ -64,9 +64,9 @@ export default function Home() {
               Haz el presupuesto desde la obra.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-tinta/80">
-              Haces una foto. La IA propone materiales y horas. Tú revisas los
-              precios, lo envías por WhatsApp y el cliente lo acepta desde el
-              móvil.
+              Describes la avería con tus palabras. La IA propone materiales y
+              horas. Tú revisas los precios, lo envías por WhatsApp y el cliente
+              lo acepta desde el móvil.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link

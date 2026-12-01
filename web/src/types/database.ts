@@ -120,6 +120,44 @@ export type Database = {
           },
         ]
       }
+      presupuesto_eventos: {
+        Row: {
+          actor: string
+          actor_id: string | null
+          creado_en: string
+          datos: NonNullable<Json>
+          id: string
+          presupuesto_id: string
+          tipo: string
+        }
+        Insert: {
+          actor: string
+          actor_id?: string | null
+          creado_en?: string
+          datos?: NonNullable<Json>
+          id?: string
+          presupuesto_id: string
+          tipo: string
+        }
+        Update: {
+          actor?: string
+          actor_id?: string | null
+          creado_en?: string
+          datos?: NonNullable<Json>
+          id?: string
+          presupuesto_id?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presupuesto_eventos_presupuesto_id_fkey"
+            columns: ["presupuesto_id"]
+            isOneToOne: false
+            referencedRelation: "presupuestos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       presupuestos: {
         Row: {
           actualizado_en: string
@@ -266,9 +304,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      caducar_presupuestos_vencidos: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      obtener_presupuesto_publico: {
+        Args: { p_token: string }
+        Returns: Json
+      }
       recalcular_totales: {
         Args: { p_presupuesto_id: string }
         Returns: undefined
+      }
+      responder_presupuesto: {
+        Args: { p_aceptado: boolean; p_token: string }
+        Returns: Json
       }
     }
     Enums: {

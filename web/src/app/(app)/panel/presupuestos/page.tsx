@@ -49,6 +49,8 @@ async function ContenidoPresupuestos({ searchParams }: Props) {
 
   const supabase = await createClient();
 
+  await supabase.rpc("caducar_presupuestos_vencidos");
+
   let consulta = supabase
     .from("presupuestos")
     .select(
