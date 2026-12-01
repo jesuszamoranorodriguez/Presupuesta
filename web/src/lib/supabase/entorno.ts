@@ -19,7 +19,8 @@ export function entornoSupabase() {
       "NEXT_PUBLIC_SUPABASE_URL",
     ),
     clavePublica: exigir(
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     ),
   };

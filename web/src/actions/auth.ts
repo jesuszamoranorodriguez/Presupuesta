@@ -68,6 +68,24 @@ function traducirError(mensaje: string): string {
     return "Demasiados intentos seguidos. Espera un minuto y vuelve a probar.";
   }
 
+  if (
+    textoError.includes("fetch failed") ||
+    textoError.includes("failed to fetch") ||
+    textoError.includes("networkerror") ||
+    textoError.includes("enotfound") ||
+    textoError.includes("econnrefused")
+  ) {
+    return "No se ha podido conectar con el servicio de acceso. Comprueba la configuración y vuelve a intentarlo.";
+  }
+
+  if (
+    textoError.includes("invalid api key") ||
+    textoError.includes("apikey") ||
+    textoError.includes("invalid jwt")
+  ) {
+    return "La configuración de acceso no es correcta. Revisa las claves del servicio.";
+  }
+
   return "No hemos podido completar la operación. Inténtalo de nuevo.";
 }
 
@@ -90,6 +108,7 @@ export async function entrar(
   });
 
   if (error) {
+    console.error("[auth] Error al iniciar sesión:", error.message);
     return { error: traducirError(error.message) };
   }
 
