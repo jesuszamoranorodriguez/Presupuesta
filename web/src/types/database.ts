@@ -64,6 +64,218 @@ export type Database = {
           },
         ]
       }
+      factura_lineas: {
+        Row: {
+          cantidad: number
+          creado_en: string
+          descripcion: string
+          factura_id: string
+          id: string
+          importe: number
+          orden: number
+          precio_unitario: number
+          tipo: Database["public"]["Enums"]["tipo_partida"]
+          unidad: string
+        }
+        Insert: {
+          cantidad?: number
+          creado_en?: string
+          descripcion: string
+          factura_id: string
+          id?: string
+          importe: number
+          orden?: number
+          precio_unitario?: number
+          tipo?: Database["public"]["Enums"]["tipo_partida"]
+          unidad?: string
+        }
+        Update: {
+          cantidad?: number
+          creado_en?: string
+          descripcion?: string
+          factura_id?: string
+          id?: string
+          importe?: number
+          orden?: number
+          precio_unitario?: number
+          tipo?: Database["public"]["Enums"]["tipo_partida"]
+          unidad?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "factura_lineas_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      facturas: {
+        Row: {
+          base_imponible: number
+          cliente_ciudad: string | null
+          cliente_cp: string | null
+          cliente_direccion: string | null
+          cliente_email: string | null
+          cliente_nif: string | null
+          cliente_nombre: string
+          cliente_telefono: string | null
+          creado_en: string
+          cuota_iva: number
+          emisor_ciudad: string | null
+          emisor_cp: string | null
+          emisor_direccion: string | null
+          emisor_email: string | null
+          emisor_iban: string | null
+          emisor_nif: string
+          emisor_nombre: string
+          emisor_provincia: string | null
+          emisor_telefono: string | null
+          estado: Database["public"]["Enums"]["estado_factura"]
+          fecha_emision: string
+          hash: string
+          hash_anterior: string
+          id: string
+          iva_porcentaje: number
+          numero: number
+          numero_completo: string
+          presupuesto_id: string
+          propietario_id: string
+          qr_contenido: string
+          serie: string
+          serie_id: string
+          total: number
+        }
+        Insert: {
+          base_imponible: number
+          cliente_ciudad?: string | null
+          cliente_cp?: string | null
+          cliente_direccion?: string | null
+          cliente_email?: string | null
+          cliente_nif?: string | null
+          cliente_nombre: string
+          cliente_telefono?: string | null
+          creado_en?: string
+          cuota_iva: number
+          emisor_ciudad?: string | null
+          emisor_cp?: string | null
+          emisor_direccion?: string | null
+          emisor_email?: string | null
+          emisor_iban?: string | null
+          emisor_nif: string
+          emisor_nombre: string
+          emisor_provincia?: string | null
+          emisor_telefono?: string | null
+          estado?: Database["public"]["Enums"]["estado_factura"]
+          fecha_emision?: string
+          hash: string
+          hash_anterior?: string
+          id?: string
+          iva_porcentaje: number
+          numero: number
+          numero_completo: string
+          presupuesto_id: string
+          propietario_id: string
+          qr_contenido: string
+          serie: string
+          serie_id: string
+          total: number
+        }
+        Update: {
+          base_imponible?: number
+          cliente_ciudad?: string | null
+          cliente_cp?: string | null
+          cliente_direccion?: string | null
+          cliente_email?: string | null
+          cliente_nif?: string | null
+          cliente_nombre?: string
+          cliente_telefono?: string | null
+          creado_en?: string
+          cuota_iva?: number
+          emisor_ciudad?: string | null
+          emisor_cp?: string | null
+          emisor_direccion?: string | null
+          emisor_email?: string | null
+          emisor_iban?: string | null
+          emisor_nif?: string
+          emisor_nombre?: string
+          emisor_provincia?: string | null
+          emisor_telefono?: string | null
+          estado?: Database["public"]["Enums"]["estado_factura"]
+          fecha_emision?: string
+          hash?: string
+          hash_anterior?: string
+          id?: string
+          iva_porcentaje?: number
+          numero?: number
+          numero_completo?: string
+          presupuesto_id?: string
+          propietario_id?: string
+          qr_contenido?: string
+          serie?: string
+          serie_id?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facturas_presupuesto_id_fkey"
+            columns: ["presupuesto_id"]
+            isOneToOne: true
+            referencedRelation: "presupuestos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_propietario_id_fkey"
+            columns: ["propietario_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_serie_id_fkey"
+            columns: ["serie_id"]
+            isOneToOne: false
+            referencedRelation: "series_factura"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      series_factura: {
+        Row: {
+          actualizado_en: string
+          creado_en: string
+          id: string
+          propietario_id: string
+          serie: string
+          ultimo_numero: number
+        }
+        Insert: {
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          propietario_id: string
+          serie: string
+          ultimo_numero?: number
+        }
+        Update: {
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          propietario_id?: string
+          serie?: string
+          ultimo_numero?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_factura_propietario_id_fkey"
+            columns: ["propietario_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partidas: {
         Row: {
           cantidad: number
@@ -310,6 +522,10 @@ export type Database = {
       }
       obtener_presupuesto_publico: {
         Args: { p_token: string }
+        Returns: Json
+      }
+      emitir_factura: {
+        Args: { p_presupuesto_id: string }
         Returns: Json
       }
       recalcular_totales: {

@@ -8,6 +8,7 @@ import {
   confirmarTodosPrecios,
   eliminarPartida,
 } from "@/actions/partidas";
+import { emitirFactura } from "@/actions/facturas";
 import {
   eliminarPresupuesto,
   enviarPresupuesto,
@@ -108,6 +109,15 @@ const AVISOS: Record<string, { tono: Tono; texto: string }> = {
     tono: "error",
     texto: "No hemos podido eliminar el presupuesto. Inténtalo de nuevo.",
   },
+  "no-facturada": {
+    tono: "error",
+    texto:
+      "No hemos podido emitir la factura. Comprueba que el presupuesto esté aceptado y tus datos fiscales completos.",
+  },
+  facturada: {
+    tono: "exito",
+    texto: "Factura emitida correctamente.",
+  },
   "no-existe": {
     tono: "error",
     texto: "Ese presupuesto ya no existe.",
@@ -155,7 +165,7 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
         .maybeSingle()
     : { data: null };
 
-  const [{ data: partidas }, { data: clientes }, { data: eventos }] =
+  const [{ data: partidas }, { data: clientes }, { data: eventos }, { data: factura }] =
     await Promise.all([
       supabase
         .from("partidas")
@@ -172,6 +182,11 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
         .select("id, tipo, actor, creado_en, datos")
         .eq("presupuesto_id", id)
         .order("creado_en", { ascending: true }),
+      supabase
+        .from("facturas")
+        .select("id, numero_completo")
+        .eq("presupuesto_id", id)
+        .maybeSingle(),
     ]);
 
   const parametros = await searchParams;
@@ -676,10 +691,31 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
               ) : null}
 
               {presupuesto.estado === "aceptado" ? (
-                <Aviso tono="exito">
-                  El cliente lo ha aceptado. La factura llegará en la siguiente
-                  fase.
-                </Aviso>
+                <div className="space-y-3">
+                  <Aviso tono="exito">El cliente lo ha aceptado.</Aviso>
+                  {factura ? (
+                    <EnlaceBoton
+                      href={`/panel/facturas/${factura.id}`}
+                      className="w-full"
+                    >
+                      Ver factura {factura.numero_completo}
+                    </EnlaceBoton>
+                  ) : (
+                    <form action={emitirFactura}>
+                      <input
+                        type="hidden"
+                        name="presupuesto_id"
+                        value={id}
+                      />
+                      <BotonEnvio
+                        className="w-full"
+                        pendienteTexto="Emitiendo factura…"
+                      >
+                        Emitir factura
+                      </BotonEnvio>
+                    </form>
+                  )}
+                </div>
               ) : null}
 
               {presupuesto.estado === "rechazado" ? (
@@ -691,7 +727,18 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
               ) : null}
 
               {presupuesto.estado === "facturado" ? (
-                <Aviso tono="exito">Presupuesto facturado.</Aviso>
+                <div className="space-y-3">
+                  <Aviso tono="exito">Presupuesto facturado.</Aviso>
+                  {factura ? (
+                    <EnlaceBoton
+                      href={`/panel/facturas/${factura.id}`}
+                      variante="secundario"
+                      className="w-full"
+                    >
+                      Ver factura {factura.numero_completo}
+                    </EnlaceBoton>
+                  ) : null}
+                </div>
               ) : null}
 
               {mostrarEnlace ? (
