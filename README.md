@@ -1,18 +1,15 @@
 # Presupuesta
 
-Web para autónomos de reformas y reparaciones. El profesional describe la avería con texto, la IA propone materiales, horas
-y precios orientativos, él revisa y confirma los precios, y el cliente lo acepta desde un enlace.
+Web para autónomos de reformas y reparaciones (fontaneros, electricistas, albañiles).
+
+Flujo: el profesional describe la avería con texto → Groq (salida estructurada) propone materiales, horas y precios orientativos → el profesional revisa y confirma los precios → valida → envía el presupuesto al cliente por un enlace público → el cliente lo acepta o rechaza → el presupuesto aceptado se convierte en factura con numeración correlativa, hash SHA-256 encadenado y QR VeriFactu.
 
 ## Estado
 
-Fase 3 completada: Supabase conectado, acceso con email y contraseña, perfil
-fiscal por cuenta y bucket privado de fotos reservado para una versión futura.
-Cada profesional gestiona sus clientes y crea presupuestos manuales con
-partidas, totales automáticos e IVA del 21 % o el 10 %. Describe la avería con
-texto y Groq genera partidas estimadas que él debe revisar y confirmar: nada se
-envía al cliente sin ese paso. Los presupuestos aceptados o facturados quedan
-protegidos. La confirmación de email sigue desactivada durante el desarrollo;
-el envío y la aceptación por enlace llegan en la fase 4.
+- **Fases 0-5 implementadas**: Supabase conectado, acceso con email y contraseña, perfil fiscal, clientes, presupuestos con partidas/IVA/totales, generación IA con revisión humana obligatoria, envío por enlace público, aceptación/rechazo del cliente, facturación con `series_factura`, `facturas`, `factura_lineas`, `emitir_factura` atómica, numeración sin huecos, hash encadenado, QR y vista imprimible.
+- **Fase 6 (versión corta)**: revisión rápida de UI con `web-design-guidelines`, revisión de estados vacíos/errores y comprobación E2E en móvil con Chrome DevTools.
+- La confirmación de email sigue **desactivada** durante el desarrollo (no reactivar todavía).
+- El bucket privado de fotos se conserva para una versión futura; el análisis de fotos queda fuera de esta versión.
 
 ## Requisitos
 
@@ -42,11 +39,12 @@ Todos se ejecutan dentro de `web/`.
 | `npm start` | Sirve la compilación de producción |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript sin emitir |
+| `npm run test` | Tests (cadena de hash de facturas) |
 
 Orden de verificación antes de subir cambios:
 
 ```bash
-npm run lint && npm run typecheck && npm run build
+npm run lint && npm run typecheck && npm run test && npm run build
 ```
 
 ## Variables de entorno

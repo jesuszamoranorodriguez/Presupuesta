@@ -147,3 +147,57 @@ Skill aplicada: `nex-einvoice-es`.
 
 - El QR guarda el contenido requerido; la representación visual como imagen QR puede añadirse como mejora si se desea, pero el contenido VeriFactu está presente y visible.
 - La emisión exige presupuesto aceptado, datos fiscales completos del emisor y cliente asociado; errores se muestran con aviso en el detalle.
+
+## Fase 6: revisión corta de UI, estados y flujo completo
+
+Fecha: 01/12/2026  
+Entorno: `localhost:3001` (Next.js dev), Chrome DevTools MCP en viewport móvil `390x844`, cuenta de prueba `prueba.fase1.uno@example.com`.  
+Skill aplicada: `web-design-guidelines`.
+
+### Revisión de UI (web-design-guidelines)
+
+- Se revisaron pantallas y componentes principales (layout, acceso, panel, clientes, presupuestos, detalle, vista pública, factura, componentes UI/formularios).
+- **Cumple/presente**: `lang="es"`, `theme-color`/`color-scheme`, `:focus-visible` global, `touch-action: manipulation`, skip link + `id="contenido"`, labels/`aria-describedby`/`aria-invalid` en campos, avisos con `role="alert"/"status"`, botones con texto pendiente, estados vacíos en panel/presupuestos/clientes, mensajes de error claros, `prefers-reduced-motion` para scroll suave, sin `outline-none` ni `transition: all`.
+- **Correcciones importantes**: no se detectaron regresiones críticas que bloquearan el flujo; se priorizó la verificación E2E y la actualización de documentación. Queda como mejora menor opcional representar el QR como imagen además del contenido textual ya visible.
+
+### Estados vacíos y errores revisados
+
+- Panel/presupuestos: vacío con CTA cuando no hay datos; vacío con filtro con opción de limpiar filtro.
+- Clientes: vacío con CTA “Crear el primero”.
+- Presupuesto público: enlace no válido con página dedicada; respuesta no disponible/error muestra aviso; presupuesto sin partidas muestra estado vacío.
+- Facturación: error de emisión muestra aviso con causa probable (aceptado/datos fiscales).
+
+### E2E móvil completo (Chrome DevTools)
+
+Flujo realizado en `390x844`: crear presupuesto con IA → enviar → aceptar → emitir factura.
+
+1. **Crear presupuesto**: “Reparación de grifo goteando en cocina”, cliente guardado, descripción de avería.
+2. **IA**: propuesta generada con 4 partidas estimadas (confianza alta/media) y aviso de revisión obligatoria. Captura: `docs/capturas/26-fase6-ia-propuesta.png`.
+3. **Confirmar precios y validar**: se confirmaron todos los precios; presupuesto pasó a “Revisado”. Captura: `docs/capturas/27-fase6-precios-confirmados.png`.
+4. **Enviar**: se envió al cliente y se abrió el diálogo de compartir. Captura: `docs/capturas/28-fase6-enviado-compartir.png`.
+5. **Vista pública/aceptación**: el cliente abrió el enlace público, revisó detalle y aceptó. Capturas: `docs/capturas/29-fase6-publico-cliente.png`, `docs/capturas/30-fase6-publico-aceptado.png`.
+6. **Emitir factura**: desde el presupuesto aceptado se emitió factura. Capturas: `docs/capturas/31-fase6-listo-facturar.png`, `docs/capturas/32-fase6-factura-emitida.png`.
+
+### Resultado de facturación E2E
+
+- Presupuesto: `4ed3c450-cdaa-4f2b-aef6-698095f3f0d7` (aceptado → facturado).
+- Factura: `8d08f482-4efc-4b74-b59e-969fbc4b69c5`, número `F-000002`, total 127,05 €.
+- Cadena de hash verificada en UI: `hash_anterior` de F-000002 = `65644dab1c9833991e91d554dd1dcfad69b2af01bb8107e1c6a407c45a63f829` (hash de F-000001).
+
+### Comprobaciones técnicas
+
+- `npm run lint && npm run typecheck && npm run test && npm run build`: OK (ejecutado tras cambios de fase 5/6).
+
+### Observaciones
+
+- La confirmación de email sigue desactivada por decisión de desarrollo; no se reactivó.
+- El enlace público mostrado en el diálogo usa `NEXT_PUBLIC_SITE_URL`; para pruebas locales se abrió el token en `localhost`.
+
+## Mejora: QR de factura como imagen
+
+Fecha: 01/12/2026
+
+- Se añadió `react-qr-code` y el componente `web/src/components/facturas/QrFactura.tsx` para renderizar `qr_contenido` como SVG con `aria-label`.
+- La vista de factura mantiene el contenido textual del QR como respaldo copiable.
+- Verificación: `npm run lint && npm run typecheck && npm run test && npm run build` OK.
+- Chrome DevTools móvil (390x844): factura `F-000002` muestra imagen QR y texto fallback. Captura: `docs/capturas/33-factura-qr-imagen.png`.
