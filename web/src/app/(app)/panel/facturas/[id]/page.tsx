@@ -165,7 +165,42 @@ async function ContenidoFactura({ params, searchParams }: Props) {
           <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-tinta/50">
             Líneas
           </h2>
-          <div className="mt-3 overflow-x-auto">
+
+          <div className="mt-3 space-y-3 sm:hidden print:hidden">
+            {(lineas ?? []).map((linea) => (
+              <article
+                key={linea.id}
+                className="border border-tinta/10 bg-tinta/[0.02] p-4"
+              >
+                <p className="font-medium leading-snug">{linea.descripcion}</p>
+                <p className="mt-1 text-xs text-tinta/60">
+                  {ETIQUETAS_TIPO[linea.tipo] ?? linea.tipo}
+                </p>
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <dt className="text-tinta/50">Cantidad</dt>
+                    <dd className="tabular-nums text-tinta/75">
+                      {formatearCantidad(linea.cantidad)} {linea.unidad}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-tinta/50">Precio</dt>
+                    <dd className="tabular-nums text-tinta/75">
+                      {formatearEuros(linea.precio_unitario)}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-3 flex items-baseline justify-between border-t border-tinta/10 pt-3">
+                  <span className="text-sm text-tinta/55">Importe</span>
+                  <span className="font-semibold tabular-nums">
+                    {formatearEuros(linea.importe)}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-3 hidden overflow-x-auto sm:block print:block">
             <table className="w-full min-w-[520px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-tinta/20 text-left text-tinta/55">

@@ -39,18 +39,31 @@ export async function guardarCliente(
   }
 
   const id = texto(formData, "id");
+  const valores = valoresDe(formData, CAMPOS_CLIENTE);
+
+  const { data: clienteActual } =
+    id
+      ? await supabase
+          .from("clientes")
+          .select("nif, telefono")
+          .eq("id", id)
+          .maybeSingle()
+      : { data: null };
+
+  const nifEntrada = texto(formData, "nif").trim();
+  const telEntrada = texto(formData, "telefono").trim();
+  const nifSinCambios = !!clienteActual && nifEntrada.toUpperCase() === (clienteActual.nif ?? "");
+  const telSinCambios = !!clienteActual && telEntrada === (clienteActual.telefono ?? "");
 
   const resultado = esquemaCliente.safeParse({
     nombre: texto(formData, "nombre"),
-    nif: texto(formData, "nif"),
+    nif: nifSinCambios ? "" : nifEntrada,
     email: texto(formData, "email"),
-    telefono: texto(formData, "telefono"),
+    telefono: telSinCambios ? "" : telEntrada,
     direccion: texto(formData, "direccion"),
     cp: texto(formData, "cp"),
     ciudad: texto(formData, "ciudad"),
   });
-
-  const valores = valoresDe(formData, CAMPOS_CLIENTE);
 
   if (!resultado.success) {
     return {
@@ -60,7 +73,11 @@ export async function guardarCliente(
     };
   }
 
-  const datos = resultado.data;
+  const datos = {
+    ...resultado.data,
+    nif: nifSinCambios ? nifEntrada : resultado.data.nif,
+    telefono: telSinCambios ? telEntrada : resultado.data.telefono,
+  };
   const fila = {
     nombre: datos.nombre,
     nif: datos.nif ? datos.nif.toUpperCase() : null,

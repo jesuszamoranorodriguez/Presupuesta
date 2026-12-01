@@ -95,6 +95,7 @@ export function FormularioOnboarding({ perfil, emailCuenta, completo }: Props) {
             defaultValue={valor("nif")}
             autoCapitalize="characters"
             autoComplete="off"
+            maxLength={20}
             error={errores.nif}
             required
           />
@@ -107,6 +108,7 @@ export function FormularioOnboarding({ perfil, emailCuenta, completo }: Props) {
             defaultValue={valor("telefono")}
             autoComplete="tel"
             inputMode="tel"
+            maxLength={30}
             error={errores.telefono}
           />
         </div>

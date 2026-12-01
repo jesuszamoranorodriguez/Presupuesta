@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -41,6 +42,7 @@ async function ContenidoPresupuestoPublico({
   params,
   searchParams,
 }: Props) {
+  await connection();
   const { token } = await params;
 
   if (!esUuid(token)) {

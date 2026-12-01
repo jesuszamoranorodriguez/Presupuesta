@@ -48,24 +48,35 @@ export async function guardarPerfil(
     redirect("/entrar");
   }
 
+  const valores = Object.fromEntries(
+    CAMPOS_FORMULARIO.map((campo) => [campo, texto(formData, campo)]),
+  );
+
+  const { data: perfilActual } = await supabase
+    .from("profiles")
+    .select("nif, telefono")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const nifEntrada = texto(formData, "nif").trim();
+  const telEntrada = texto(formData, "telefono").trim();
+  const nifSinCambios = !!perfilActual && nifEntrada === (perfilActual.nif ?? "");
+  const telSinCambios = !!perfilActual && telEntrada === (perfilActual.telefono ?? "");
+
   const resultado = esquemaPerfil.safeParse({
     nombre_comercial: texto(formData, "nombre_comercial"),
     nombre_fiscal: texto(formData, "nombre_fiscal"),
-    nif: texto(formData, "nif"),
+    nif: nifSinCambios ? "00000000T" : nifEntrada,
     direccion: texto(formData, "direccion"),
     cp: texto(formData, "cp"),
     ciudad: texto(formData, "ciudad"),
     provincia: texto(formData, "provincia"),
-    telefono: texto(formData, "telefono"),
+    telefono: telSinCambios ? "" : telEntrada,
     email_contacto: texto(formData, "email_contacto"),
     iban: texto(formData, "iban"),
     iva_defecto: texto(formData, "iva_defecto"),
     serie_factura_defecto: texto(formData, "serie_factura_defecto"),
   });
-
-  const valores = Object.fromEntries(
-    CAMPOS_FORMULARIO.map((campo) => [campo, texto(formData, campo)]),
-  );
 
   if (!resultado.success) {
     const campos: Record<string, string> = {};
@@ -78,7 +89,11 @@ export async function guardarPerfil(
     return { error: "Revisa los campos marcados.", campos, valores };
   }
 
-  const datos = resultado.data;
+  const datos = {
+    ...resultado.data,
+    nif: nifSinCambios ? nifEntrada : resultado.data.nif,
+    telefono: telSinCambios ? telEntrada : resultado.data.telefono,
+  };
 
   const { error } = await supabase.from("profiles").upsert(
     {

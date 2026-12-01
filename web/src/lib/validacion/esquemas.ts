@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { TIPOS_PARTIDA } from "@/lib/presupuestos";
+import {
+  esDocumentoFiscalValido,
+  esTelefonoValido,
+} from "@/lib/validacion/documentos";
 
 const obligatorio = (mensaje: string) => z.string().trim().min(1, mensaje);
 
@@ -33,8 +37,8 @@ export const esquemaPerfil = z.object({
     "El nombre fiscal es demasiado largo.",
   ),
   nif: obligatorio("Escribe tu NIF o CIF.")
-    .min(5, "El NIF no parece válido.")
-    .max(20, "El NIF no parece válido."),
+    .max(20, "El NIF/CIF es demasiado largo.")
+    .refine(esDocumentoFiscalValido, "El NIF/CIF no es válido. Revisa el número y la letra de control."),
   direccion: obligatorio("Escribe tu dirección fiscal.").max(
     200,
     "La dirección es demasiado larga.",
@@ -52,6 +56,7 @@ export const esquemaPerfil = z.object({
     .string()
     .trim()
     .max(30, "El teléfono es demasiado largo.")
+    .refine(esTelefonoValido, "El teléfono solo puede contener dígitos, espacios y +.")
     .optional()
     .default(""),
   email_contacto: z.union([
@@ -105,12 +110,20 @@ export const esquemaCliente = z.object({
     160,
     "El nombre es demasiado largo.",
   ),
-  nif: z.string().trim().max(20, "El NIF es demasiado largo."),
+  nif: z
+    .string()
+    .trim()
+    .max(20, "El NIF/CIF es demasiado largo.")
+    .refine(esDocumentoFiscalValido, "El NIF/CIF no es válido. Revisa el número y la letra de control."),
   email: z.union([
     z.literal(""),
     z.email("El correo del cliente no es válido."),
   ]),
-  telefono: z.string().trim().max(30, "El teléfono es demasiado largo."),
+  telefono: z
+    .string()
+    .trim()
+    .max(30, "El teléfono es demasiado largo.")
+    .refine(esTelefonoValido, "El teléfono solo puede contener dígitos, espacios y +."),
   direccion: z.string().trim().max(200, "La dirección es demasiado larga."),
   cp: z.union([
     z.literal(""),
@@ -137,7 +150,11 @@ export const esquemaNuevoPresupuesto = z
     modo_cliente: z.enum(["existente", "nuevo"]),
     cliente_id: z.string().trim(),
     cliente_nombre: z.string().trim().max(160, "El nombre es demasiado largo."),
-    cliente_nif: z.string().trim().max(20, "El NIF es demasiado largo."),
+    cliente_nif: z
+      .string()
+      .trim()
+      .max(20, "El NIF/CIF es demasiado largo.")
+      .refine(esDocumentoFiscalValido, "El NIF/CIF no es válido. Revisa el número y la letra de control."),
     cliente_email: z.union([
       z.literal(""),
       z.email("El correo del cliente no es válido."),
@@ -145,7 +162,8 @@ export const esquemaNuevoPresupuesto = z
     cliente_telefono: z
       .string()
       .trim()
-      .max(30, "El teléfono es demasiado largo."),
+      .max(30, "El teléfono es demasiado largo.")
+      .refine(esTelefonoValido, "El teléfono solo puede contener dígitos, espacios y +."),
     iva_porcentaje: ivaPorcentaje,
     validez_dias: validezDias,
   })
