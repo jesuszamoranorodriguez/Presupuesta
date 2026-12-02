@@ -1,7 +1,7 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "mistral/Mistral-Small-4",
-  "small_model": "mistral/Mistral-Small-4",
+  "model": "opencode/big-pickle",
+  "small_model": "opencode/big-pickle",
   "plugin": ["@plannotator/opencode@latest", "envsitter-guard@latest"],
   "mcp": {
     "supabase": {

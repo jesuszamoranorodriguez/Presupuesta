@@ -1,5 +1,8 @@
 # Presupuesta
 
+## Demo
+Demo: https://presupuestasaa.vercel.app
+
 Web para autónomos de reformas y reparaciones (fontaneros, electricistas, albañiles).
 
 Flujo: el profesional describe la avería con texto → Groq (salida estructurada) propone materiales, horas y precios orientativos → el profesional revisa y confirma los precios → valida → envía el presupuesto al cliente por un enlace público → el cliente lo acepta o rechaza → el presupuesto aceptado se convierte en factura con numeración correlativa, hash SHA-256 encadenado y QR VeriFactu.
@@ -25,7 +28,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Abre <http://localhost:3000>. Rellena `web/.env.local` con las claves reales;
+Abre <http://localhost:3001>. Rellena `web/.env.local` con las claves reales;
 ese archivo no se versiona.
 
 ## Scripts
