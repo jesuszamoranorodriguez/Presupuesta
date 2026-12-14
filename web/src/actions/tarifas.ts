@@ -29,13 +29,50 @@ const esquemaEditarTarifa = esquemaCrearTarifa.partial().extend({
   id: z.string().uuid("ID de tarifa no válido."),
 });
 
-/** Esquema para listar con filtros. */
+/**
+ * Convierte un valor de FormData (string | null) a undefined si es null o cadena vacía.
+ * Esto evita que Zod rechace null en campos optional.
+ */
+function normalizarFiltro(valor: FormDataEntryValue | null): string | undefined {
+  if (valor === null || valor === "") return undefined;
+  return String(valor);
+}
+
+/**
+ * Parsea el checkbox solo_activas de FormData.
+ * - "on" o "true" → true
+ * - "false" → false
+ * - null/undefined/ausente → true (por defecto solo activas)
+ */
+function parsearSoloActivas(valor: FormDataEntryValue | null): boolean {
+  if (valor === null || valor === undefined) return true;
+  const str = String(valor).toLowerCase();
+  if (str === "false") return false;
+  if (str === "true" || str === "on") return true;
+  return true;
+}
+
+/**
+ * Parsea un checkbox booleano para edición (campo opcional).
+ * - "on" o "true" → true
+ * - "false" → false
+ * - null/undefined/ausente → undefined (no actualizar)
+ */
+function parsearBooleanoOpcional(valor: FormDataEntryValue | null): boolean | undefined {
+  if (valor === null || valor === undefined) return undefined;
+  const str = String(valor).toLowerCase();
+  if (str === "false") return false;
+  if (str === "true" || str === "on") return true;
+  return undefined;
+}
+
+/** Esquema para listar con filtros (valores ya normalizados). */
 const esquemaListarTarifas = z.object({
   busqueda: z.string().trim().optional(),
   tipo: z.enum(["material", "mano_obra", "desplazamiento", "otro", "todos"]).optional(),
-  solo_activas: z.coerce.boolean().default(true),
-  pagina: z.coerce.number().int().positive().default(1),
-  por_pagina: z.coerce.number().int().positive().max(100).default(20),
+  solo_activas: z.boolean().default(true),
+  pagina: z.number().int().positive().default(1),
+  por_pagina: z.number().int().positive().max(100).default(20),
 });
 
 export type EstadoTarifa = {
@@ -79,15 +116,23 @@ export async function listarTarifas(
     redirect("/entrar");
   }
 
+  // Normalizar valores ANTES de validar con Zod
+  const busquedaRaw = normalizarFiltro(formData.get("busqueda"));
+  const tipoRaw = normalizarFiltro(formData.get("tipo"));
+  const soloActivasRaw = parsearSoloActivas(formData.get("solo_activas"));
+  const paginaRaw = normalizarFiltro(formData.get("pagina"));
+  const porPaginaRaw = normalizarFiltro(formData.get("por_pagina"));
+
   const parsed = esquemaListarTarifas.safeParse({
-    busqueda: formData.get("busqueda"),
-    tipo: formData.get("tipo"),
-    solo_activas: formData.get("solo_activas"),
-    pagina: formData.get("pagina"),
-    por_pagina: formData.get("por_pagina"),
+    busqueda: busquedaRaw,
+    tipo: tipoRaw,
+    solo_activas: soloActivasRaw,
+    pagina: paginaRaw,
+    por_pagina: porPaginaRaw,
   });
 
   if (!parsed.success) {
+    console.error("Error validando filtros de tarifas:", parsed.error.flatten());
     return { error: "Parámetros de búsqueda no válidos." };
   }
 
@@ -212,13 +257,16 @@ export async function editarTarifa(
     redirect("/entrar");
   }
 
+  // Normalizar activa ANTES de validar (para que null no se convierta en false)
+  const activaEdit = parsearBooleanoOpcional(formData.get("activa"));
+
   const parsed = esquemaEditarTarifa.safeParse({
     id: formData.get("id"),
     nombre: formData.get("nombre"),
     tipo: formData.get("tipo"),
     unidad: formData.get("unidad"),
     precio_sin_iva: formData.get("precio_sin_iva"),
-    activa: formData.get("activa"),
+    activa: activaEdit,
   });
 
   if (!parsed.success) {
