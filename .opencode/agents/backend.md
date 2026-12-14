@@ -1,3 +1,21 @@
+---
+description: Backend. Migraciones, RLS, funciones SQL, acciones de servidor, capa de IA y facturación Verifactu. No toca páginas ni componentes.
+mode: subagent
+permission:
+  edit: allow
+  bash:
+    "*": ask
+    "npm run *": allow
+  task: deny
+  skill:
+    "*": deny
+    "openspec": allow
+    "openspec-apply-change": allow
+    "nex-einvoice-es": allow
+  "supabase_*": allow
+  "chrome-devtools_*": deny
+---
+
 # Backend (subagent)
 
 **Responsabilidades:**

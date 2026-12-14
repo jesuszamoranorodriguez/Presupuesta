@@ -1,3 +1,22 @@
+---
+description: Frontend. Páginas, componentes, formularios, diseño responsive y accesibilidad, comprobados en móvil con Chrome DevTools. No crea migraciones.
+mode: subagent
+permission:
+  edit: allow
+  bash:
+    "*": ask
+    "npm run *": allow
+  task: deny
+  skill:
+    "*": deny
+    "openspec": allow
+    "openspec-apply-change": allow
+    "frontend-design": allow
+    "web-design-guidelines": allow
+  "supabase_*": deny
+  "chrome-devtools_*": allow
+---
+
 # Frontend (subagent)
 
 **Responsabilidades:**

@@ -1,3 +1,24 @@
+---
+description: Arquitecto. Convierte una petición en un change de OpenSpec (proposal, design, specs delta y tasks) y sincroniza las specs. Solo escribe en openspec/.
+mode: subagent
+permission:
+  edit: allow
+  bash:
+    "*": ask
+    "openspec *": allow
+  task: deny
+  skill:
+    "*": deny
+    "openspec": allow
+    "openspec-explore": allow
+    "openspec-propose": allow
+    "openspec-update-change": allow
+    "openspec-sync-specs": allow
+  "supabase_*": allow
+  "supabase_apply_migration": deny
+  "chrome-devtools_*": deny
+---
+
 # Arquitecto (subagent)
 
 **Responsabilidades:**

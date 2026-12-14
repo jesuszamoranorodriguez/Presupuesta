@@ -1,3 +1,22 @@
+---
+description: QA y seguridad. Ejecuta lint, typecheck, test y build, prueba en móvil, revisa RLS y advisors y verifica lo implementado contra las specs del change. Solo edita tests y docs.
+mode: subagent
+permission:
+  edit: allow
+  bash:
+    "*": ask
+    "npm run *": allow
+    "openspec *": allow
+  task: deny
+  skill:
+    "*": deny
+    "openspec": allow
+    "web-design-guidelines": allow
+  "supabase_*": allow
+  "supabase_apply_migration": deny
+  "chrome-devtools_*": allow
+---
+
 # QA-Seguridad (subagent)
 
 **Responsabilidades:**

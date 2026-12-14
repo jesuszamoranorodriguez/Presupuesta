@@ -1,6 +1,16 @@
 schema: spec-driven
 skillsScope: project
 
+context: |
+  Proyecto Presupuesta: Next.js 16, React 19, TypeScript, Tailwind 4, Supabase con RLS, Groq y Vercel.
+  Escribe todos los artefactos en español de España y lee AGENTS.md antes de proponer.
+rules:
+  proposal:
+    - Indica siempre qué queda fuera del alcance
+  tasks:
+    - Cada tarea empieza con el agente responsable entre corchetes: [backend], [frontend] o [qa-seguridad]
+    - La última sección de tareas es siempre la verificación de qa-seguridad contra las specs
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.

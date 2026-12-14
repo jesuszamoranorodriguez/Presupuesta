@@ -1,88 +1,198 @@
 # AGENTS.md
 
-## Alcance
-- La raíz de este proyecto es **este directorio** (`Presupuesta-Opencode/`). Todo el trabajo ocurre aquí dentro.
-- La carpeta padre y `probarApi/` pertenecen a otra práctica: **no trabajes fuera de `Presupuesta-Opencode/`** ni los modifiques.
+## 1. Descripción y objetivos del proyecto
 
-## Proyecto
 **Presupuesta**: web para autónomos de reformas y reparaciones (fontaneros, electricistas, albañiles).
 
-Flujo: el profesional describe la avería con texto → Groq (salida estructurada) propone materiales, horas y precios orientativos → el profesional revisa y confirma los precios → valida → se envía al cliente por un enlace → el cliente lo acepta → el presupuesto aceptado se convierte en factura. El análisis de fotos queda fuera de esta versión; el bucket privado se conserva para el futuro.
+**Objetivo**: Permitir a profesionales autónomos crear presupuestos detallados para clientes, desde la descripción de la avería hasta la validación y conversión a factura. El flujo completo es:
 
-## Stack
-- **Next.js (App Router) + TypeScript + Tailwind**, en `web/` (dentro de este repo). Ya creado.
-- **Supabase**: base de datos, autenticación y bucket privado de fotos (sin uso en la fase 3; reservado para una versión futura).
-- **Groq solo desde el servidor** (Route Handlers / Server Actions), vía su API compatible con OpenAI. Nunca llamarlo desde el cliente ni exponer la clave.
+1. El profesional describe la avería con texto.
+2. La IA (Groq, estructurado) propone materiales, horas y precios orientativos.
+3. El profesional revisa y confirma los precios.
+4. Se valida el presupuesto.
+5. Se envía al cliente por un enlace.
+6. El cliente lo acepta.
+7. El presupuesto aceptado se convierte en factura.
+
+El análisis de fotos queda fuera de esta versión; el bucket privado se conserva para el futuro.
+
+---
+
+## 2. Arquitectura y tecnologías
+
+- **Next.js 16.x (App Router) + TypeScript + Tailwind CSS 4**, en `web/` (dentro de este repo).
+- **Supabase**: base de datos PostgreSQL, autenticación y bucket privado de fotos.
+- **Groq** solo desde el servidor (Route Handlers / Server Actions), vía su API compatible con OpenAI. Nunca desde el cliente ni se expone la clave.
 - `lib/ia` es independiente del proveedor: interfaz `ProveedorIA`, adaptador `groq` y fábrica controlada por `IA_PROVEEDOR`. Para volver a Gemini solo hace falta añadir un adaptador.
 - Despliegue en **Vercel**.
+- Integración con **OpenSpec** para definición de capacidades y cambios.
 
-## Reglas no negociables
-- **Español de España** en toda la interfaz y todos los textos.
-- **Humano en el bucle**: nada se envía al cliente sin la validación previa del profesional.
-- Cada partida generada por la IA lleva un **nivel de confianza** (alto / medio / bajo). Las de nivel bajo deben recomendar visita presencial.
-- **Nunca** escribas API keys en el código: variables de entorno en `web/.env.local`.
+---
 
-## Skills y MCP obligatorios
-- `frontend-design` → cualquier interfaz.
-- `nex-einvoice-es` → cualquier lógica de facturas.
-- `web-design-guidelines` → revisar la interfaz al terminar cada pantalla.
-- MCP de **Supabase** → crear y modificar tablas.
-- MCP de **Chrome DevTools** → comprobar visualmente cada pantalla en tamaño móvil.
+## 3. Estructura de directorios (la real, comprobada con `ls`)
 
-## Sistema multiagente OpenCode
-El sistema usa agentes definidos en `.opencode/agents/` como guía de roles y responsabilidades. Los agentes están documentados en `docs/agentes.md`. El flujo de trabajo es:
+```
+/ (raíz del repo)
+  .agents/skills/            <-- skills vendorizados, fijados por skills-lock.json
+  .env                        <-- gitignoreado
+  .env.local                  <-- gitignoreado, lectura Next.js
+  .gitignore
+  AGENTS.md                   <-- este archivo (no se edita a mano; se regenera con next dev)
+  opencode.json               <-- config de OpenCode (plugins, MCP)
+  openspec/                   <-- especificación OpenSpec (config.yaml, specs/, changes/)
+    config.yaml
+    specs/                    <-- .gitkeep
+    changes/                  <-- cambios en flight (archive/)
+  docs/                       <-- documentación del proyecto
+    agentes.md
+    auditoria.md
+    capturas/
+    capturas-agentes/
+    pruebas.md
+  supabase/
+    migrations/               <-- migraciones SQL (solo añadir/ modificar, aplicar con apply_migration)
+      *.sql
+  .opencode/
+    agents/                   <-- definiciones de roles por agente (arquitecto, backend, frontend, qa-seguridad, orquestador)
+    agents/orquestador.md
+    agents/arquitecto.md
+    agents/backend.md
+    agents/frontend.md
+    agents/qa-seguridad.md
+  web/
+    AGENTS.md                 <-- se regenera next dev en cada arranque; no editar a mano
+    src/
+      app/                    <-- Next.js App Router
+        (auth)/               <-- rutas de auth
+        (app)/                <-- panel principal
+          panel/
+            clientes/
+            presupuestos/
+            facturas/
+      components/           <-- componentes UI (con diseño mobile-first)
+      lib/
+        ia/                   <-- adaptadores de IA (zod + prompt + Groq)
+        supabase/           <-- helpers y cliente Supabase
+        format/
+        facturas/
+        validacion/
+      actions/              <-- Server Actions
+      types/                <-- tipos TypeScript, incluyendo Database (desde supabase types)
+    .env.example              <-- plantilla sin valores (versioneada)
+    package.json
+    eslint.config.mjs
+    next.config.ts
+    tsconfig.json
+```
 
-- **Orquestador:** Analiza la petición, la divide según OpenSpec `tasks.md` y delega en los subagentes. No edita código (edit: deny); solo usa git y el CLI de openspec. Muestra el reparto antes de delegar y espera OK tras la propuesta y antes de archivar.
-- **Arquitecto:** Convierte la petición en un change de OpenSpec. Solo escribe en `openspec/`.
-- **Backend:** Maneja migraciones, RLS, funciones SQL, acciones de servidor, capa de IA y facturación. No toca componentes ni páginas.
-- **Frontend:** Encarga páginas, componentes, formularios, responsive y accesibilidad. No crea migraciones.
-- **QA-Seguridad:** Verifica lint, typecheck, test, build, flujo móvil (390x844), RLS y advisors de Supabase. Documenta en `docs/pruebas.md`. No edita código de producción.
+---
 
-**Artefactos generados:**
-- `.opencode/agents/orquestador.md`
-- `.opencode/agents/arquitecto.md`
-- `.opencode/agents/backend.md`
-- `.opencode/agents/frontend.md`
-- `.opencode/agents/qa-seguridad.md`
-- `docs/agentes.md`
-- `docs/capturas-agentes/{orquestador,arquitecto,backend,frontend,qa-seguridad}/` con `.gitkeep`
+## 4. Normas y convenciones de programación
 
-**Skills y MCP por agente** (consultar `docs/agentes.md` y los archivos correspondientes en `.opencode/agents/`).
+- **Idioma**: Español de España en toda la interfaz y todos los textos.
+- **Humanos en el bucle**: nada se envía al cliente sin la validación previa del profesional.
+- **Niveles de confianza**: cada partida generada por la IA lleva un nivel (alto / medio / bajo). Las de nivel bajo deben recomendar visita presencial.
+- **Nombres de archivos y carpetas**: kebab-case para archivos de componente/página; PascalCase para componentes React; camelCase para variables y funciones.
+- **Carpetas**: `src/components/` para UI, `src/lib/` para lógica auxiliar, `src/app/` para páginas y route handlers.
+- **Tests**: se escriben tests unitarios y de integración en los respectivos directorios; se ejecuta `npm test` antes de commits.
+- **Commits**: mensaje descriptivo en español; rama `feature/<nombre>` por funcionalidad (nunca commitsdirectos a `main` sin pull request y revisión).
+- **Antes de cada commit**: `npm run lint && npm run typecheck && npm run build`.
+- **MCP**: los Model Context Protocol servers (Supabase, Chrome DevTools) se usan solo a través de sus herramientas definidas; no se accede directamente a la base de datos ni se ejecutan comandos `psql`.
 
-## Estado real del repo (verificado)
-- Repo git local con remoto `origin` (`github.com/jesuszamoranorodriguez/Sistemas-de-Aprendizaje-Autom-tico`).
-- `web/` existe: Next.js **16.4.6**, React 19, Tailwind 4, App Router con `src/`. Fases 0 y 1 hechas: portada, acceso con email/contraseña, onboarding fiscal, `profiles` con RLS y bucket privado de fotos.
-- Fase 3: `lib/ia` (zod + prompt en español + adaptador Groq), `POST /api/ia/generar`, formulario de revisión en el detalle del presupuesto y partidas guardadas con `origen='ia'`, `confianza` y `precio_confirmado=false`. Modelo recomendado: `openai/gpt-oss-120b` (structured outputs `strict`). La validación está bloqueada mientras queden precios sin confirmar.
-- `web/src/proxy.ts` refresca la sesión de Supabase (Next 16 renombró `middleware.ts` a `proxy.ts`; con `src/` va dentro de `src/`).
-- `web/AGENTS.md` lo regenera `next dev` en cada arranque: se versiona y no se edita a mano.
-- Config de OpenCode en `opencode.json` (raíz del repo): plugins `@plannotator/opencode` y `envsitter-guard`; MCP `supabase` (remoto, `project_ref=hzdvmjvnruilepdpajvg`) y `chrome-devtools` (local, vía `npx`).
-- `.agents/skills/` está vendorizado y fijado por `skills-lock.json` (fuente + commit + hash). No editar a mano; se regenera desde el lock.
-- `.gitignore` raíz ignora `.env`, `.env.local` y `.env.*.local`; `web/.gitignore` exceptúa `.env.example` para que la plantilla se versione.
+---
 
-## Comandos (dentro de `web/`)
-- `npm run dev` — servidor de desarrollo.
+## 5. Criterios de diseño y seguridad
+
+### Diseño
+- **Mobile-first**: todo el desarrollo empieza por móvil (390x844 px); después se adapta a escritorio.
+- **Accesibilidad**: contrastes suficientes, etiquetas semánticas, navegación con teclado, roles ARIA cuando sea necesario.
+- **Diseño español**: uso de formato de fechas, monedas y unidades según ES-ES.
+
+### Seguridad
+- **RLS + grants**: cada tabla nueva en Supabase necesita sus políticas Row Level Security **y** sus `grant select, insert, update, delete on table ... to authenticated` (RLS por sí solo no basta). El `service_role` también necesita los privilegios de tabla.
+- **Claves solo en servidor**: nunca se escriben API keys en el código; las variables de entorno van en `web/.env.local` y se leen desde acciones de servidor o route handlers.
+- **Facturas inmutables**: presupuestos en estado `aceptado` o `facturado` no permiten cambios en partidas, IVA, datos ni borrado (protegido por triggers y políticas RLS).
+- **Migraciones**: cambios de esquema (tablas, RLS, buckets) → MCP de Supabase con `apply_migration` y un nombre descriptivo (p. ej. `add_clientes_notas`). `execute_sql` solo para consultas; nunca para DDL.
+- **Secretos — EnvSitter Guard**: los comandos de shell que referencian archivos `.env*` están bloqueados por el plugin `envsitter-guard`. Nunca imprimir valores de secretos; usar herramientas `envsitter_*` o la CLI `envsitter`.
+
+---
+
+## 6. Instrucciones generales para los agentes
+
+- Leer y cumplir todas las reglas de este archivo.
+- Trabajar dentro del alcance (`Presupuesta-Opencode/`); no modificar la carpeta padre ni `probarApi/`.
+- Usar español de España en toda la interfaz y textos.
+- Mantener humanos en el bucle: nada se envía al cliente sin validación previa del profesional.
+- Cada partida IA lleva nivel de confianza; las de nivel bajo recomiendan visita presencial.
+- No escribir API keys en el código; usar variables de entorno en `web/.env.local`.
+- Usar las habilidades y MCP correspondientes para cada tarea:
+  - `frontend-design` → cualquier interfaz.
+  - `nex-einvoice-es` → cualquier lógica de facturas.
+  - `web-design-guidelines` → revisar la interfaz al terminar cada pantalla.
+  - MCP Supabase → crear y modificar tablas, RLS, migraciones.
+  - MCP Chrome DevTools → comprobar visualmente cada pantalla en tamaño móvil.
+- Antes de cualquier commit: `npm run lint && npm run typecheck && npm run build`.
+- No tocar archivos `.env*`.
+
+---
+
+## 7. Sistema multiagente (tabla: agente, responsabilidad, skills, MCP)
+
+| Agente | Responsabilidad | Skills obligatorias | MCP |
+|--------|----------------|--------------------|-----|
+| **Orquestador** | Analiza la petición, la divide según OpenSpec `tasks.md` y delega en los subagentes. No edita código; usa git y CLI de openspec. | `openspec-explore`, `openspec-propose` | Supabase, chrome-devtools |
+| **Arquitecto** | Convierte la petición en un change de OpenSpec. Solo escribe en `openspec/`. | `openspec-propose` | Supabase |
+| **Backend** | Migraciones, RLS, funciones SQL, acciones de servidor, capa de IA y facturación Verifactu. No toca componentes ni páginas. | `nex-einvoice-es`, `web-design-guidelines` | Supabase (apply_migration) |
+| **Frontend** | Páginas, componentes, formularios, responsive y accesibilidad. No crea migraciones. | `frontend-design`, `web-design-guidelines` | Chrome DevTools |
+| **QA-Seguridad** | Verifica lint, typecheck, test, build, flujo móvil (390x844), RLS y advisors de Supabase. Documenta en `docs/pruebas.md`. No edita código de producción. | `web-design-guidelines` | Supabase, envsitter |
+
+---
+
+## 8. Flujo OpenSpec: explorar → proponer → implementar → verificar → archivar; `openspec/specs` es la fuente de verdad común
+
+1. **Explorar**: investigar el problema, revisar specs existentes, entender el códigobase.
+2. **Proponer**: crear un cambio OpenSpec (`openspec new change "<name>"`) con proposal, design, specs delta y tasks.
+3. **Implementar**: los agentes trabajan según sus roles; el backend hace migraciones/RLS, el frontend hace componentes/páginas.
+4. **Verificar**: `npm run lint && npm run typecheck && npm run build`; tests; comprobar RLS y mobile.
+5. **Archivar**: `openspec archive change "<name>"` cuando el cambio está completo y verificado.
+
+`openspec/specs/` es la fuente de verdad común que define las capacidades del proyecto. Todo cambio nuevo debe apuntar a un spec existente o crear uno nuevo si es una funcionalidad nueva.
+
+---
+
+## 9. Comandos y despliegue
+
+### Comandos (dentro de `web/`)
+
+- `npm run dev` — servidor de desarrollo con recarga hot.
 - `npm run build` — compilación de producción.
-- `npm start` — sirve la compilación.
+- `npm start` — sirve la compilación de producción.
 - `npm run lint` — ESLint.
 - `npm run typecheck` — `tsc --noEmit`.
+- `npm test` — ejecuta tests (Jest/Vitest según configuración).
 - Antes de cada commit: `npm run lint && npm run typecheck && npm run build`.
 
-## Despliegue
-- Vercel: **Root Directory = `web`** (la app no está en la raíz del repo). Preset Next.js y comandos por defecto.
+### Despliegue
+
+- **Vercel**: **Root Directory = `web`** (la app no está en la raíz del repo). Preset Next.js y comandos por defecto.
 - No hay `vercel.json`: la detección automática basta.
-- `NEXT_PUBLIC_SITE_URL` debe apuntar a la URL de producción.
+- `NEXT_PUBLIC_SITE_URL` debe apuntar a la URL de producción (https://presupuestasaa.vercel.app).
+- El dominio personalizado y los secrets de Vercel (incluyendo `GROQ_MODEL` y variables de Supabase) se configuran en el panel de Vercel.
+
+---
 
 ## Secretos — EnvSitter Guard
+
 - Los comandos de shell que referencian archivos `.env*` (incluido `.env.local`) están **bloqueados** por el plugin `envsitter-guard` (comprobado). No insistas ni busques rodeos.
 - Nunca imprimas valores de secretos. Usa las herramientas `envsitter_*` o la CLI `envsitter`, que solo exponen metadatos (`envsitter_keys`, `envsitter_match`, `envsitter_fingerprint`, `envsitter_validate`, `envsitter_scan`).
 - `web/.env.local` es el archivo que lee Next.js; **el `.env` de la raíz no lo lee**. Ambos están gitignoreados; la plantilla sin valores es `web/.env.example`.
 
+---
+
 ## Supabase
-- Estado tras la fase 2: 4 tablas en `public` (`profiles`, `clientes`, `presupuestos`, `partidas`), 5 enums del dominio (`estado_presupuesto`, `tipo_partida`, `nivel_confianza`, `origen_partida`, `estado_factura`), trigger `on_auth_user_created`, RLS activo y bucket privado `presupuestos-fotos` (10 MB; solo JPEG, PNG y WebP). Los totales de cada presupuesto los recalcula un trigger al cambiar partidas o el IVA. Migraciones aplicadas: `add_profiles_rls_storage_fotos`, `add_profiles_grants`, `restrict_profiles_grants`, `add_profiles_service_role_grants` y `add_clientes_presupuestos_partidas`; copias versionadas en `supabase/migrations/`.
+
+- Estado actual: 6 tablas en `public` (`profiles`, `clientes`, `presupuestos`, `partidas`, `factura_lineas`, `series_factura`), 5 enums del dominio (`estado_presupuesto`, `tipo_partida`, `nivel_confianza`, `origen_partida`, `estado_factura`), RLS activo y bucket privado `presupuestos-fotos` (10 MB; solo JPEG, PNG y WebP). Los totales de cada presupuesto los recalcula un trigger al cambiar partidas o el IVA.
 - **RLS no basta**: sin `grant select, insert, update ... to authenticated` PostgREST devuelve «permission denied for table profiles». Cada tabla nueva necesita sus grants además de sus políticas. Nunca dar `truncate` a `authenticated` (RLS no lo cubre). `service_role` (cliente admin del servidor) también necesita `select, insert, update, delete`: RLS no se le aplica, pero los privilegios de tabla sí.
-- Fase 1 verificada con dos usuarios reales: alta sin confirmar email, fila en `profiles` creada por el trigger, aislamiento RLS (cada cuenta solo ve y edita su fila) y sesión que sobrevive a la recarga.
-- Fase 2 verificada en BD y navegador: alta y edición de clientes, presupuestos manuales con partidas y totales, IVA 21 %/10 %, validación a `revisado`, filtros y búsqueda, aislamiento RLS entre dos cuentas y protección SQL de presupuestos `aceptado`/`facturado` (no se pueden cambiar partidas, IVA, datos ni borrar). `partidas` no tiene `propietario_id`: su RLS se resuelve por `presupuesto_id`.
-- Auth: email + contraseña, **confirmación de email desactivada** durante el desarrollo (reactivar antes de entregar). El alta de nuevos usuarios debe estar habilitada en *Authentication → Providers → Email*; si se apaga, `signUp` devuelve «Email signups are disabled». Antes de entregar, activar también la protección de contraseñas filtradas (aviso del advisor de seguridad de Supabase).
-- Cambios de esquema (crear o modificar tablas, RLS, buckets) → MCP de Supabase con `apply_migration` y un **nombre descriptivo** (p. ej. `add_presupuestos_partidas`).
+- Migraciones aplicadas y versionadas en `supabase/migrations/`; nuevas migraciones con `apply_migration` y nombre descriptivo.
 - `execute_sql` **solo para consultas**; nunca para DDL.
 - Nada de `psql` ni conexión directa a la base de datos.
