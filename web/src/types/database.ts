@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -28,6 +28,7 @@ export type Database = {
           propietario_id: string
           telefono: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           ciudad?: string | null
@@ -77,6 +78,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_partida"]
           unidad: string
         }
+        ComputedFields: never
         Insert: {
           cantidad?: number
           creado_en?: string
@@ -147,6 +149,7 @@ export type Database = {
           serie_id: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           base_imponible: number
           cliente_ciudad?: string | null
@@ -241,41 +244,6 @@ export type Database = {
           },
         ]
       }
-      series_factura: {
-        Row: {
-          actualizado_en: string
-          creado_en: string
-          id: string
-          propietario_id: string
-          serie: string
-          ultimo_numero: number
-        }
-        Insert: {
-          actualizado_en?: string
-          creado_en?: string
-          id?: string
-          propietario_id: string
-          serie: string
-          ultimo_numero?: number
-        }
-        Update: {
-          actualizado_en?: string
-          creado_en?: string
-          id?: string
-          propietario_id?: string
-          serie?: string
-          ultimo_numero?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "series_factura_propietario_id_fkey"
-            columns: ["propietario_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       partidas: {
         Row: {
           cantidad: number
@@ -289,21 +257,24 @@ export type Database = {
           precio_confirmado: boolean
           precio_unitario: number
           presupuesto_id: string
+          tarifa_id: string | null
           tipo: Database["public"]["Enums"]["tipo_partida"]
           unidad: string
         }
+        ComputedFields: never
         Insert: {
           cantidad?: number
           confianza?: Database["public"]["Enums"]["nivel_confianza"] | null
           creado_en?: string
           descripcion: string
           id?: string
-          importe?: number | null
+          importe?: never
           orden?: number
           origen?: Database["public"]["Enums"]["origen_partida"]
           precio_confirmado?: boolean
           precio_unitario?: number
           presupuesto_id: string
+          tarifa_id?: string | null
           tipo?: Database["public"]["Enums"]["tipo_partida"]
           unidad?: string
         }
@@ -313,12 +284,13 @@ export type Database = {
           creado_en?: string
           descripcion?: string
           id?: string
-          importe?: number | null
+          importe?: never
           orden?: number
           origen?: Database["public"]["Enums"]["origen_partida"]
           precio_confirmado?: boolean
           precio_unitario?: number
           presupuesto_id?: string
+          tarifa_id?: string | null
           tipo?: Database["public"]["Enums"]["tipo_partida"]
           unidad?: string
         }
@@ -328,6 +300,13 @@ export type Database = {
             columns: ["presupuesto_id"]
             isOneToOne: false
             referencedRelation: "presupuestos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partidas_tarifa_id_fkey"
+            columns: ["tarifa_id"]
+            isOneToOne: false
+            referencedRelation: "tarifas"
             referencedColumns: ["id"]
           },
         ]
@@ -342,6 +321,7 @@ export type Database = {
           presupuesto_id: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           actor: string
           actor_id?: string | null
@@ -394,6 +374,7 @@ export type Database = {
           validado_en: string | null
           validez_dias: number
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           base_imponible?: number
@@ -475,6 +456,7 @@ export type Database = {
           serie_factura_defecto: string
           telefono: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           ciudad?: string | null
@@ -511,6 +493,87 @@ export type Database = {
         }
         Relationships: []
       }
+      series_factura: {
+        Row: {
+          actualizado_en: string
+          creado_en: string
+          id: string
+          propietario_id: string
+          serie: string
+          ultimo_numero: number
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          propietario_id: string
+          serie: string
+          ultimo_numero?: number
+        }
+        Update: {
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          propietario_id?: string
+          serie?: string
+          ultimo_numero?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_factura_propietario_id_fkey"
+            columns: ["propietario_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tarifas: {
+        Row: {
+          activa: boolean
+          actualizado_en: string
+          creado_en: string
+          id: string
+          nombre: string
+          precio_sin_iva: number
+          propietario_id: string
+          tipo: Database["public"]["Enums"]["tipo_partida"]
+          unidad: string
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          nombre: string
+          precio_sin_iva?: number
+          propietario_id: string
+          tipo?: Database["public"]["Enums"]["tipo_partida"]
+          unidad?: string
+        }
+        Update: {
+          activa?: boolean
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          nombre?: string
+          precio_sin_iva?: number
+          propietario_id?: string
+          tipo?: Database["public"]["Enums"]["tipo_partida"]
+          unidad?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tarifas_propietario_id_fkey"
+            columns: ["propietario_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -520,14 +583,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      obtener_presupuesto_publico: {
-        Args: { p_token: string }
-        Returns: Json
-      }
-      emitir_factura: {
-        Args: { p_presupuesto_id: string }
-        Returns: Json
-      }
+      emitir_factura: { Args: { p_presupuesto_id: string }; Returns: Json }
+      obtener_presupuesto_publico: { Args: { p_token: string }; Returns: Json }
       recalcular_totales: {
         Args: { p_presupuesto_id: string }
         Returns: undefined
@@ -549,7 +606,7 @@ export type Database = {
         | "caducado"
         | "facturado"
       nivel_confianza: "alto" | "medio" | "bajo"
-      origen_partida: "ia" | "manual"
+      origen_partida: "ia" | "manual" | "catalogo"
       tipo_partida: "material" | "mano_obra" | "desplazamiento" | "otro"
     }
     CompositeTypes: {
@@ -566,12 +623,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -595,11 +652,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -620,11 +677,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -645,11 +702,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -662,11 +719,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -690,7 +747,7 @@ export const Constants = {
         "facturado",
       ],
       nivel_confianza: ["alto", "medio", "bajo"],
-      origen_partida: ["ia", "manual"],
+      origen_partida: ["ia", "manual", "catalogo"],
       tipo_partida: ["material", "mano_obra", "desplazamiento", "otro"],
     },
   },

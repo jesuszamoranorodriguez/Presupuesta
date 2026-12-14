@@ -29,13 +29,13 @@ function proveedorActivo(): ProveedorIA {
 }
 
 export async function generarPropuestaIA(
-  descripcion: string,
+  prompt: string,
 ): Promise<ResultadoGeneracion> {
   const proveedor = proveedorActivo();
 
   // Doble comprobación: el adaptador valida y aquí se valida de nuevo.
   const propuesta = esquemaPropuestaIA.parse(
-    await proveedor.generarPartidas(descripcion),
+    await proveedor.generarPartidas(prompt),
   );
 
   return {
@@ -47,6 +47,7 @@ export async function generarPropuestaIA(
 
 export {
   esquemaDescripcionIA,
+  esquemaPartidaPropuesta,
   esquemaPropuestaGuardada,
   esquemaPropuestaIA,
 } from "./esquema";
@@ -54,5 +55,6 @@ export type {
   PartidaPropuesta,
   PropuestaGuardada,
   PropuestaIA,
+  NivelConfianzaIA,
 } from "./esquema";
 export { ErrorIA } from "./proveedor";

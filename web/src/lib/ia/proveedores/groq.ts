@@ -3,7 +3,7 @@ import "server-only";
 import { esquemaJsonIA, esquemaPropuestaIA } from "../esquema";
 import type { PropuestaIA } from "../esquema";
 import { ErrorIA, type ProveedorIA } from "../proveedor";
-import { mensajeUsuario, PROMPT_SISTEMA } from "../prompt";
+import { PROMPT_SISTEMA } from "../prompt";
 
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
@@ -27,7 +27,7 @@ export function crearProveedorGroq(): ProveedorIA {
     nombre: "groq",
     modelo,
 
-    async generarPartidas(descripcion: string): Promise<PropuestaIA> {
+    async generarPartidas(prompt: string): Promise<PropuestaIA> {
       if (!clave) {
         throw new ErrorIA(
           "Falta la clave de Groq. Revisa GROQ_API_KEY en la configuración del servidor.",
@@ -47,7 +47,7 @@ export function crearProveedorGroq(): ProveedorIA {
             model: modelo,
             messages: [
               { role: "system", content: PROMPT_SISTEMA },
-              { role: "user", content: mensajeUsuario(descripcion) },
+              { role: "user", content: prompt },
             ],
             temperature: 0.3,
             response_format: {

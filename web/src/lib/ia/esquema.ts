@@ -31,6 +31,7 @@ export const esquemaPartidaPropuesta = z
       .nonnegative("El precio no puede ser negativo.")
       .max(100000, "El precio es demasiado grande."),
     confianza: esquemaConfianza,
+    tarifa_id: z.string().uuid("El ID de tarifa no es válido.").optional(),
   })
   .strict();
 
