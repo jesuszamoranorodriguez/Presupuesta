@@ -29,6 +29,26 @@ Flujo: el profesional describe la avería con texto → Groq (salida estructurad
 - MCP de **Supabase** → crear y modificar tablas.
 - MCP de **Chrome DevTools** → comprobar visualmente cada pantalla en tamaño móvil.
 
+## Sistema multiagente OpenCode
+El sistema usa agentes definidos en `.opencode/agents/` como guía de roles y responsabilidades. Los agentes están documentados en `docs/agentes.md`. El flujo de trabajo es:
+
+- **Orquestador:** Analiza la petición, la divide según OpenSpec `tasks.md` y delega en los subagentes. No edita código (edit: deny); solo usa git y el CLI de openspec. Muestra el reparto antes de delegar y espera OK tras la propuesta y antes de archivar.
+- **Arquitecto:** Convierte la petición en un change de OpenSpec. Solo escribe en `openspec/`.
+- **Backend:** Maneja migraciones, RLS, funciones SQL, acciones de servidor, capa de IA y facturación. No toca componentes ni páginas.
+- **Frontend:** Encarga páginas, componentes, formularios, responsive y accesibilidad. No crea migraciones.
+- **QA-Seguridad:** Verifica lint, typecheck, test, build, flujo móvil (390x844), RLS y advisors de Supabase. Documenta en `docs/pruebas.md`. No edita código de producción.
+
+**Artefactos generados:**
+- `.opencode/agents/orquestador.md`
+- `.opencode/agents/arquitecto.md`
+- `.opencode/agents/backend.md`
+- `.opencode/agents/frontend.md`
+- `.opencode/agents/qa-seguridad.md`
+- `docs/agentes.md`
+- `docs/capturas-agentes/{orquestador,arquitecto,backend,frontend,qa-seguridad}/` con `.gitkeep`
+
+**Skills y MCP por agente** (consultar `docs/agentes.md` y los archivos correspondientes en `.opencode/agents/`).
+
 ## Estado real del repo (verificado)
 - Repo git local con remoto `origin` (`github.com/jesuszamoranorodriguez/Sistemas-de-Aprendizaje-Autom-tico`).
 - `web/` existe: Next.js **16.4.6**, React 19, Tailwind 4, App Router con `src/`. Fases 0 y 1 hechas: portada, acceso con email/contraseña, onboarding fiscal, `profiles` con RLS y bucket privado de fotos.
