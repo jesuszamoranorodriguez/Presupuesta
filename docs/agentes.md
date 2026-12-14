@@ -1,14 +1,17 @@
-# Documentación de Agentes Multiagente
+# Sistema multiagente de Presupuesta
+
+Un orquestador y cuatro subagentes especializados, definidos en `.opencode/agents/`. OpenSpec es la referencia común: el arquitecto escribe el change, el orquestador reparte las tareas de su `tasks.md` y qa-seguridad verifica contra sus specs. Las funciones, tareas e instrucciones completas de cada agente están en su archivo; los permisos reales, en su cabecera.
 
 ## Orquestador (mode primary)
 - **Archivo:** `.opencode/agents/orquestador.md`
-- **Responsabilidades:** Analiza cada petición, la divide según el `tasks.md` de OpenSpec, delega en los subagentes con la herramienta `task`, revisa lo que devuelven y decide el siguiente paso. No edita código (edit: deny); solo usa git y el CLI de openspec. Muestra siempre el reparto antes de delegar y espera mi OK tras la propuesta y antes de archivar.
-- **Skills:** openspec (guía del flujo), openspec-explore (analizar la petición), openspec-sync-specs y openspec-archive-change (cerrar el change).
+- **Responsabilidades:** Analiza cada petición, la divide según el `tasks.md` de OpenSpec, delega en los subagentes con la herramienta `task`, revisa lo que devuelven y decide el siguiente paso. No edita código (edit: deny); solo usa git y el CLI de openspec. Muestra siempre el reparto antes de delegar y espera el OK del usuario tras la propuesta y antes de archivar.
+- **Skills:** openspec (guía del flujo), openspec-explore (analizar la petición) y openspec-archive-change (cerrar el change).
+- **MCP:** ninguno. **Permisos:** `edit: deny`; puede lanzar los cuatro subagentes con `task`.
 
 ## Arquitecto
 - **Archivo:** `.opencode/agents/arquitecto.md`
 - **Responsabilidades:** Convierte la petición en un change de OpenSpec. Solo escribe en openspec/.
-- **Skills:** openspec-explore, openspec-propose (proposal.md, design.md, specs delta con requisitos y escenarios, tasks.md con cada tarea asignada a un agente) y openspec-update-change (corregir la propuesta si pido cambios).
+- **Skills:** openspec-explore, openspec-propose (proposal.md, design.md, specs delta con requisitos y escenarios, tasks.md con cada tarea asignada a un agente) openspec-update-change (corregir la propuesta si el usuario pide cambios) y openspec-sync-specs (pasar las specs del change a openspec/specs/ antes de archivar).
 - **MCP:** Supabase solo para consultar el esquema (sin apply_migration).
 
 ## Backend
@@ -26,9 +29,11 @@
 ## QA-Seguridad
 - **Archivo:** `.opencode/agents/qa-seguridad.md`
 - **Responsabilidades:** Verificación. Ejecuta lint, typecheck, test y build; añade tests; prueba el flujo en móvil (390x844); revisa RLS y los advisors de Supabase; comprueba requisito por requisito y escenario por escenario que lo implementado cumple las specs del change, y lo documenta en docs/pruebas.md. No edita código de producción, solo tests y docs.
-- **Skills:** web-design-guidelines (auditoría de interfaz) y, si existe en .agents/skills, la skill openspec de verificación.
+- **Skills:** openspec (flujo y estructura de specs para verificar requisito a requisito) y web-design-guidelines (auditoría de interfaz).
 - **MCP:** Chrome DevTools y Supabase en solo lectura.
 
 ---
 
-*Sistema multiagente creado. Cada agente cumple su rol aislado y reporta al orquestador antes de proceeding a la siguiente fase.*
+Los subagentes tienen `task: deny`: no se llaman entre sí y toda la coordinación pasa por el orquestador. Cada uno responde con un resumen corto (qué hizo, archivos tocados y pendientes).
+
+Las capturas de cada agente trabajando están en `docs/capturas-agentes/<agente>/`.

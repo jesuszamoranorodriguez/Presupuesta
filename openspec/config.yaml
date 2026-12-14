@@ -8,7 +8,7 @@ rules:
   proposal:
     - Indica siempre qué queda fuera del alcance
   tasks:
-    - Cada tarea empieza con el agente responsable entre corchetes: [backend], [frontend] o [qa-seguridad]
+    - "Cada tarea empieza con el agente responsable entre corchetes: [backend], [frontend] o [qa-seguridad]"
     - La última sección de tareas es siempre la verificación de qa-seguridad contra las specs
 
 # Project context (optional)

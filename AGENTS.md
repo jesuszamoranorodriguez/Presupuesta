@@ -29,20 +29,21 @@ El análisis de fotos queda fuera de esta versión; el bucket privado se conserv
 
 ---
 
-## 3. Estructura de directorios (la real, comprobada con `ls`)
+## 3. Estructura de directorios
 
 ```
 / (raíz del repo)
-  .agents/skills/            <-- skills vendorizados, fijados por skills-lock.json
+  .agents/skills/            <-- skills del proyecto (frontend-design, web-design-guidelines, nex-einvoice-es y openspec-*)
+  skills-lock.json            <-- versión fijada de las skills externas
   .env                        <-- gitignoreado
   .env.local                  <-- gitignoreado, lectura Next.js
   .gitignore
-  AGENTS.md                   <-- este archivo (no se edita a mano; se regenera con next dev)
-  opencode.json               <-- config de OpenCode (plugins, MCP)
+  AGENTS.md                   <-- este archivo: contexto común que leen todos los agentes
+  opencode.json               <-- config de OpenCode (modelo, plugins, MCP)
   openspec/                   <-- especificación OpenSpec (config.yaml, specs/, changes/)
     config.yaml
     specs/                    <-- .gitkeep
-    changes/                  <-- cambios en flight (archive/)
+    changes/                  <-- cambios en curso; archive/ guarda los terminados
   docs/                       <-- documentación del proyecto
     agentes.md
     auditoria.md
@@ -94,9 +95,9 @@ El análisis de fotos queda fuera de esta versión; el bucket privado se conserv
 - **Niveles de confianza**: cada partida generada por la IA lleva un nivel (alto / medio / bajo). Las de nivel bajo deben recomendar visita presencial.
 - **Nombres de archivos y carpetas**: kebab-case para archivos de componente/página; PascalCase para componentes React; camelCase para variables y funciones.
 - **Carpetas**: `src/components/` para UI, `src/lib/` para lógica auxiliar, `src/app/` para páginas y route handlers.
-- **Tests**: se escriben tests unitarios y de integración en los respectivos directorios; se ejecuta `npm test` antes de commits.
-- **Commits**: mensaje descriptivo en español; rama `feature/<nombre>` por funcionalidad (nunca commitsdirectos a `main` sin pull request y revisión).
-- **Antes de cada commit**: `npm run lint && npm run typecheck && npm run build`.
+- **Tests**: se escriben tests unitarios y de integración en los respectivos directorios; se ejecuta `npm run test` antes de commits.
+- **Commits**: mensaje descriptivo en español; rama `feature/<nombre>` por funcionalidad (nunca commits directos a `main` sin pull request y revisión).
+- **Antes de cada commit**: `npm run lint && npm run typecheck && npm run test && npm run build`.
 - **MCP**: los Model Context Protocol servers (Supabase, Chrome DevTools) se usan solo a través de sus herramientas definidas; no se accede directamente a la base de datos ni se ejecutan comandos `psql`.
 
 ---
@@ -106,7 +107,7 @@ El análisis de fotos queda fuera de esta versión; el bucket privado se conserv
 ### Diseño
 - **Mobile-first**: todo el desarrollo empieza por móvil (390x844 px); después se adapta a escritorio.
 - **Accesibilidad**: contrastes suficientes, etiquetas semánticas, navegación con teclado, roles ARIA cuando sea necesario.
-- **Diseño español**: uso de formato de fechas, monedas y unidades según ES-ES.
+- **Formato español**: uso de formato de fechas, monedas y unidades según ES-ES.
 
 ### Seguridad
 - **RLS + grants**: cada tabla nueva en Supabase necesita sus políticas Row Level Security **y** sus `grant select, insert, update, delete on table ... to authenticated` (RLS por sí solo no basta). El `service_role` también necesita los privilegios de tabla.
@@ -131,30 +132,32 @@ El análisis de fotos queda fuera de esta versión; el bucket privado se conserv
   - `web-design-guidelines` → revisar la interfaz al terminar cada pantalla.
   - MCP Supabase → crear y modificar tablas, RLS, migraciones.
   - MCP Chrome DevTools → comprobar visualmente cada pantalla en tamaño móvil.
-- Antes de cualquier commit: `npm run lint && npm run typecheck && npm run build`.
+- Antes de cualquier commit: `npm run lint && npm run typecheck && npm run test && npm run build`.
 - No tocar archivos `.env*`.
 
 ---
 
-## 7. Sistema multiagente (tabla: agente, responsabilidad, skills, MCP)
+## 7. Sistema multiagente
 
-| Agente | Responsabilidad | Skills obligatorias | MCP |
-|--------|----------------|--------------------|-----|
-| **Orquestador** | Analiza la petición, la divide según OpenSpec `tasks.md` y delega en los subagentes. No edita código; usa git y CLI de openspec. | `openspec-explore`, `openspec-propose` | Supabase, chrome-devtools |
-| **Arquitecto** | Convierte la petición en un change de OpenSpec. Solo escribe en `openspec/`. | `openspec-propose` | Supabase |
-| **Backend** | Migraciones, RLS, funciones SQL, acciones de servidor, capa de IA y facturación Verifactu. No toca componentes ni páginas. | `nex-einvoice-es`, `web-design-guidelines` | Supabase (apply_migration) |
-| **Frontend** | Páginas, componentes, formularios, responsive y accesibilidad. No crea migraciones. | `frontend-design`, `web-design-guidelines` | Chrome DevTools |
-| **QA-Seguridad** | Verifica lint, typecheck, test, build, flujo móvil (390x844), RLS y advisors de Supabase. Documenta en `docs/pruebas.md`. No edita código de producción. | `web-design-guidelines` | Supabase, envsitter |
+| Agente | Tipo | Responsabilidad | Skills | MCP |
+|--------|------|-----------------|--------|-----|
+| **orquestador** | primary | Analiza la petición, reparte las tareas del `tasks.md` entre los subagentes, supervisa y archiva. No edita código; solo git y el CLI de openspec. | `openspec`, `openspec-explore`, `openspec-archive-change` | Ninguno |
+| **arquitecto** | subagent | Convierte la petición en un change de OpenSpec (proposal, design, specs delta y tasks) y sincroniza las specs. Solo escribe en `openspec/`. | `openspec`, `openspec-explore`, `openspec-propose`, `openspec-update-change`, `openspec-sync-specs` | Supabase solo lectura (sin `apply_migration`) |
+| **backend** | subagent | Migraciones, RLS, funciones SQL, acciones de servidor, capa de IA y facturación Verifactu. No toca páginas ni componentes. | `openspec`, `openspec-apply-change`, `nex-einvoice-es` | Supabase |
+| **frontend** | subagent | Páginas, componentes, formularios, responsive y accesibilidad. No crea migraciones. | `openspec`, `openspec-apply-change`, `frontend-design`, `web-design-guidelines` | Chrome DevTools |
+| **qa-seguridad** | subagent | Lint, typecheck, test y build; prueba en móvil (390x844); RLS y advisors; verifica lo implementado contra las specs y lo documenta en `docs/pruebas.md`. Solo edita tests y docs. | `openspec`, `web-design-guidelines` | Chrome DevTools y Supabase solo lectura |
+
+Los permisos están en la cabecera de cada archivo de `.opencode/agents/`: el orquestador tiene `edit: deny`, solo él puede lanzar subagentes (`task`), los subagentes no pueden llamarse entre sí (`task: deny`) y cada agente solo puede cargar sus skills y usar sus MCP. El detalle de cada agente está en `docs/agentes.md`.
 
 ---
 
-## 8. Flujo OpenSpec: explorar → proponer → implementar → verificar → archivar; `openspec/specs` es la fuente de verdad común
+## 8. Flujo OpenSpec
 
-1. **Explorar**: investigar el problema, revisar specs existentes, entender el códigobase.
-2. **Proponer**: crear un cambio OpenSpec (`openspec new change "<name>"`) con proposal, design, specs delta y tasks.
-3. **Implementar**: los agentes trabajan según sus roles; el backend hace migraciones/RLS, el frontend hace componentes/páginas.
-4. **Verificar**: `npm run lint && npm run typecheck && npm run build`; tests; comprobar RLS y mobile.
-5. **Archivar**: `openspec archive change "<name>"` cuando el cambio está completo y verificado.
+1. **Explorar** (orquestador + arquitecto, skill `openspec-explore`): investigar el problema, revisar las specs existentes y el código.
+2. **Proponer** (arquitecto, skill `openspec-propose`): crear el change en `openspec/changes/<nombre>/` con `proposal.md`, `design.md`, specs delta y `tasks.md`, con cada tarea marcada con su agente. El usuario da el OK.
+3. **Implementar** (backend y frontend, skill `openspec-apply-change`): cada agente hace sus tareas y las marca como hechas en `tasks.md`.
+4. **Verificar** (qa-seguridad): `npm run lint && npm run typecheck && npm run test && npm run build`, prueba en móvil y comprobación requisito a requisito contra las specs del change.
+5. **Archivar** (arquitecto con `openspec-sync-specs` y orquestador con `openspec-archive-change`): las specs pasan a `openspec/specs/` y el change se mueve a `openspec/changes/archive/`. El usuario da el OK antes.
 
 `openspec/specs/` es la fuente de verdad común que define las capacidades del proyecto. Todo cambio nuevo debe apuntar a un spec existente o crear uno nuevo si es una funcionalidad nueva.
 
@@ -169,8 +172,8 @@ El análisis de fotos queda fuera de esta versión; el bucket privado se conserv
 - `npm start` — sirve la compilación de producción.
 - `npm run lint` — ESLint.
 - `npm run typecheck` — `tsc --noEmit`.
-- `npm test` — ejecuta tests (Jest/Vitest según configuración).
-- Antes de cada commit: `npm run lint && npm run typecheck && npm run build`.
+- `npm run test` — tests con `node --test` (archivos `*.test.mjs`).
+- Antes de cada commit: `npm run lint && npm run typecheck && npm run test && npm run build`.
 
 ### Despliegue
 
@@ -191,7 +194,7 @@ El análisis de fotos queda fuera de esta versión; el bucket privado se conserv
 
 ## Supabase
 
-- Estado actual: 6 tablas en `public` (`profiles`, `clientes`, `presupuestos`, `partidas`, `factura_lineas`, `series_factura`), 5 enums del dominio (`estado_presupuesto`, `tipo_partida`, `nivel_confianza`, `origen_partida`, `estado_factura`), RLS activo y bucket privado `presupuestos-fotos` (10 MB; solo JPEG, PNG y WebP). Los totales de cada presupuesto los recalcula un trigger al cambiar partidas o el IVA.
+- Estado actual: 8 tablas en `public` con RLS (entre ellas `profiles`, `clientes`, `presupuestos`, `partidas`, `presupuesto_eventos`, `series_factura`, `facturas` y `factura_lineas`; la lista exacta está en `supabase/migrations/`), enums del dominio (`estado_presupuesto`, `tipo_partida`, `nivel_confianza`, `origen_partida`, `estado_factura`), RLS activo y bucket privado `presupuestos-fotos` (10 MB; solo JPEG, PNG y WebP). Los totales de cada presupuesto los recalcula un trigger al cambiar partidas o el IVA.
 - **RLS no basta**: sin `grant select, insert, update ... to authenticated` PostgREST devuelve «permission denied for table profiles». Cada tabla nueva necesita sus grants además de sus políticas. Nunca dar `truncate` a `authenticated` (RLS no lo cubre). `service_role` (cliente admin del servidor) también necesita `select, insert, update, delete`: RLS no se le aplica, pero los privilegios de tabla sí.
 - Migraciones aplicadas y versionadas en `supabase/migrations/`; nuevas migraciones con `apply_migration` y nombre descriptivo.
 - `execute_sql` **solo para consultas**; nunca para DDL.
