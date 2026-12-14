@@ -10,9 +10,9 @@
 - [x] 1.7 [backend] Server actions de tarifas: crear, editar, activar/desactivar y listar con búsqueda por nombre y filtro por tipo, validadas con Zod.
 
 ## 2. Frontend
-- [ ] 2.1 [frontend] Página `/panel/tarifas`: listado en tarjetas (móvil primero) con búsqueda y filtro por tipo, formulario para crear y editar, e interruptor Activa/Inactiva. Estado vacío con botón para crear la primera tarifa.
-- [ ] 2.2 [frontend] Etiqueta "Del catálogo" en las partidas con `origen = 'catalogo'`; el precio sigue siendo editable y pendiente de confirmar.
-- [ ] 2.3 [frontend] Añadir "Tarifas" a la navegación del panel.
+- [x] 2.1 [frontend] Página `/panel/tarifas`: listado en tarjetas (móvil primero) con búsqueda y filtro por tipo, formulario para crear y editar, e interruptor Activa/Inactiva. Estado vacío con botón para crear la primera tarifa.
+- [x] 2.2 [frontend] Etiqueta "Del catálogo" en las partidas con `origen = 'catalogo'`; el precio sigue siendo editable y pendiente de confirmar.
+- [x] 2.3 [frontend] Añadir "Tarifas" a la navegación del panel.
 
 ## 3. Verificación (qa-seguridad)
 - [ ] 3.1 [qa-seguridad] Tests unitarios de la resolución de `tarifa_id`: válido, inexistente, de otro profesional e inactivo.

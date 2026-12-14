@@ -7,6 +7,7 @@ import { Suspense } from "react";
 const ENLACES = [
   { href: "/panel", etiqueta: "Panel" },
   { href: "/panel/presupuestos", etiqueta: "Presupuestos" },
+  { href: "/panel/tarifas", etiqueta: "Tarifas" },
   { href: "/panel/clientes", etiqueta: "Clientes" },
   { href: "/onboarding", etiqueta: "Datos fiscales" },
 ];

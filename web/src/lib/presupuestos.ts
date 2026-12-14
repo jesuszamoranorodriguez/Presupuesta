@@ -4,6 +4,7 @@ export type EstadoPresupuesto =
   Database["public"]["Enums"]["estado_presupuesto"];
 export type TipoPartida = Database["public"]["Enums"]["tipo_partida"];
 export type NivelConfianza = Database["public"]["Enums"]["nivel_confianza"];
+export type OrigenPartida = Database["public"]["Enums"]["origen_partida"];
 
 export type TipoEventoPresupuesto =
   | "creado"
@@ -52,6 +53,12 @@ export const ETIQUETAS_TIPO: Record<TipoPartida, string> = {
   mano_obra: "Mano de obra",
   desplazamiento: "Desplazamiento",
   otro: "Otro",
+};
+
+export const ETIQUETAS_ORIGEN: Record<OrigenPartida, string> = {
+  ia: "IA",
+  manual: "Manual",
+  catalogo: "Del catálogo",
 };
 
 export const TIPOS_PARTIDA = [

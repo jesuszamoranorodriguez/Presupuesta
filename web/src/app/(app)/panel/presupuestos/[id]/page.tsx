@@ -35,10 +35,12 @@ import {
   ETIQUETAS_ACTOR,
   ETIQUETAS_ESTADO,
   ETIQUETAS_EVENTO,
+  ETIQUETAS_ORIGEN,
   ETIQUETAS_TIPO,
   fechaLimiteRespuesta,
   tieneEnlacePublico,
   type ActorEventoPresupuesto,
+  type OrigenPartida,
   type TipoEventoPresupuesto,
 } from "@/lib/presupuestos";
 import { urlPublicaPresupuesto } from "@/lib/site";
@@ -443,6 +445,11 @@ async function ContenidoPresupuesto({ params, searchParams }: Props) {
                         <p className="font-semibold">{partida.descripcion}</p>
                         {!partida.precio_confirmado ? (
                           <PrecioEstimado />
+                        ) : null}
+                        {partida.origen === "catalogo" ? (
+                          <span className="inline-flex items-center border border-plano/40 bg-plano/5 text-plano px-1.5 py-0.5 text-xs font-semibold">
+                            {ETIQUETAS_ORIGEN[partida.origen as OrigenPartida]}
+                          </span>
                         ) : null}
                         <InsigniaConfianza confianza={partida.confianza} />
                       </div>
