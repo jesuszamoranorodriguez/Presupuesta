@@ -64,7 +64,7 @@ El sistema DEBE (MUST) asegurar que modificar una tarifa no afecte a presupuesto
 - **WHEN** ya exista un presupuesto con partidas que tuvieron `tarifa_id` válido y precio copiado
 - **WHEN** el profesional edite los datos de la tarifa o la desactive
 - **THEN** las partidas existentes DEBE (MUST) mantener el precio y datos copiados
-- **AND** el `tarifa_id` en esas partidas DEBE (MUST) permanecer unchanged
+- **AND** el `tarifa_id` en esas partidas DEBE (MUST) permanecer sin cambios
 
 ### Requirement: La confirmación humana DEBE (MUST) ser obligatoria aunque el precio venga del catálogo
 La confirmación humana DEBE (MUST) ser obligatoria aunque el precio provenga del catálogo.
