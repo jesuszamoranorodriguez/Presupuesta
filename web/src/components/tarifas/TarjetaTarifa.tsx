@@ -5,28 +5,19 @@ import { EnlaceBoton } from "@/components/ui/Boton";
 import { formatearEuros } from "@/lib/format/moneda";
 import { ETIQUETAS_TIPO } from "@/lib/presupuestos";
 import type { TarifaConDatos } from "@/actions/tarifas";
+import { toggleActivaTarifa } from "@/actions/tarifas";
 
 type EstadoToggle = { error?: string; exito?: string };
 const ESTADO_INICIAL: EstadoToggle = {};
 
 type Props = {
   tarifa: TarifaConDatos;
-  onToggle: (activa: boolean) => Promise<EstadoToggle>;
   editarUrl: string;
 };
 
-export function TarjetaTarifa({ tarifa, onToggle, editarUrl }: Props) {
+export function TarjetaTarifa({ tarifa, editarUrl }: Props) {
   const [estado, accion, pendiente] = useActionState<EstadoToggle, FormData>(
-    async (_estado: EstadoToggle, formData: FormData) => {
-      const id = formData.get("id");
-      const activa = formData.get("activa") === "true";
-
-      if (!id || typeof id !== "string") {
-        return { error: "ID de tarifa no válido." };
-      }
-
-      return onToggle(activa);
-    },
+    toggleActivaTarifa,
     ESTADO_INICIAL,
   );
 

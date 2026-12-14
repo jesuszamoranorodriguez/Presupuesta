@@ -9,7 +9,7 @@ import { TarjetaTarifa } from "@/components/tarifas/TarjetaTarifa";
 import { FormularioTarifa } from "@/components/tarifas/FormularioTarifa";
 import { FiltrosTarifas } from "@/components/tarifas/FiltrosTarifas";
 import { requerirSesion, perfilCompleto } from "@/lib/auth";
-import { listarTarifas, toggleActivaTarifa } from "@/actions/tarifas";
+import { listarTarifas } from "@/actions/tarifas";
 
 export const metadata: Metadata = {
   title: "Tarifas — Presupuesta",
@@ -152,9 +152,6 @@ async function ContenidoTarifas({ searchParams }: Props) {
                 <TarjetaTarifa
                   key={tarifa.id}
                   tarifa={tarifa}
-                  onToggle={(activa) =>
-                    toggleActivaTarifa({}, appendFormData({ id: tarifa.id, activa: String(activa) }))
-                  }
                   editarUrl={`/panel/tarifas?editar=${tarifa.id}`}
                 />
               ))}
@@ -191,8 +188,3 @@ async function ContenidoTarifas({ searchParams }: Props) {
   );
 }
 
-function appendFormData(data: Record<string, string>) {
-  const formData = new FormData();
-  Object.entries(data).forEach(([key, value]) => formData.append(key, value));
-  return formData;
-}

@@ -71,8 +71,8 @@ const esquemaListarTarifas = z.object({
   busqueda: z.string().trim().optional(),
   tipo: z.enum(["material", "mano_obra", "desplazamiento", "otro", "todos"]).optional(),
   solo_activas: z.boolean().default(true),
-  pagina: z.number().int().positive().default(1),
-  por_pagina: z.number().int().positive().max(100).default(20),
+  pagina: z.coerce.number().int().positive().default(1),
+  por_pagina: z.coerce.number().int().positive().max(100).default(20),
 });
 
 export type EstadoTarifa = {
