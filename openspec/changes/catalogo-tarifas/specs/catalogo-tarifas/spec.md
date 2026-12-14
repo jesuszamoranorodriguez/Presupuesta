@@ -43,10 +43,10 @@ El sistema DEBE (MUST) permitir que la IA devuelva partidas con `tarifa_id` y qu
 - **WHEN** el sistema consulta las tarifas activas del profesional (máx 100) para el prompt de la IA
 - **AND** la IA devuelve una partida con `tarifa_id`
 - **THEN** el servidor DEBE (MUST) leer el precio de `tarifas.precio_sin_iva`
-- **AND** la partida se guarda con ese precio copiado, `origen = 'catálogo'` y `confianza = 'alto'`
+- **AND** la partida se guarda con ese precio copiado, `origen = 'catalogo'` y `confianza = 'alto'`
 
 ### Requirement: Si el tarifa_id no es válido, la partida se DEBE (MUST) tratar como estimación normal de IA
-Si el `tarifa_id` no es válido, la partida SEDEBE (MUST) tratar como estimación normal de IA.
+Si el `tarifa_id` no es válido, la partida DEBE (MUST) tratarse como estimación normal de IA.
 #### Scenario: tarifa_id no existe en BD
 - **WHEN** la IA devuelva un `tarifa_id` que no exista en la base de datos
 - **THEN** el `tarifa_id` DEBE (MUST) ignorarse
