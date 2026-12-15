@@ -14,6 +14,16 @@ Flujo: el profesional describe la avería con texto → Groq (salida estructurad
 - La confirmación de email sigue **desactivada** durante el desarrollo (no reactivar todavía).
 - El bucket privado de fotos se conserva para una versión futura; el análisis de fotos queda fuera de esta versión.
 
+
+## Catálogo de tarifas
+
+El profesional dispone de una sección "Tarifas" en el panel para guardar sus conceptos habituales:
+nombre, tipo (material, mano de obra o desplazamiento), unidad (ud, h, m, m², servicio) y precio sin IVA.
+Se pueden crear, editar, desactivar y buscar tarifas. Cada profesional solo ve sus propias tarifas (RLS).
+Al generar un presupuesto con IA, se envían las tarifas activas al modelo; si una partida coincide con
+una tarifa, se usa su precio, se marca su origen como "catalogo" y lleva confianza alta. Las demás siguen
+siendo estimaciones. El profesional sigue confirmando los precios antes de enviar (humano en el bucle).
+Fuera de alcance: importar tarifas desde CSV o Excel.
 ## Requisitos
 
 - Node.js 20.9 o superior (probado con 22)

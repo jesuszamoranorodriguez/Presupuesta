@@ -15,9 +15,9 @@
 - [x] 2.3 [frontend] Añadir "Tarifas" a la navegación del panel.
 
 ## 3. Verificación (qa-seguridad)
-- [ ] 3.1 [qa-seguridad] Tests unitarios de la resolución de `tarifa_id`: válido, inexistente, de otro profesional e inactivo.
-- [ ] 3.2 [qa-seguridad] `npm run lint && npm run typecheck && npm run test && npm run build` sin errores.
-- [ ] 3.3 [qa-seguridad] RLS con dos cuentas de prueba: cada profesional solo ve y modifica sus tarifas. Revisar los advisors de Supabase.
-- [ ] 3.4 [qa-seguridad] Flujo en móvil (390x844) con Chrome DevTools: crear tarifas, generar un presupuesto con IA, ver partidas "Del catálogo" con su precio y confirmar precios antes de enviar.
-- [ ] 3.5 [qa-seguridad] Editar y desactivar una tarifa usada y comprobar que el presupuesto existente mantiene precio y `tarifa_id`.
-- [ ] 3.6 [qa-seguridad] Verificar requisito por requisito y escenario por escenario contra `specs/catalogo-tarifas/spec.md` y documentarlo en `docs/pruebas.md`.
+- [x] 3.1 [qa-seguridad] Tests unitarios de la resolución de `tarifa_id`: válido, inexistente, de otro profesional e inactivo.
+- [x] 3.2 [qa-seguridad] `npm run lint && npm run typecheck && npm run test && npm run build` sin errores.
+- [x] 3.3 [qa-seguridad] RLS con dos cuentas de prueba: cada profesional solo ve y modifica sus tarifas. Revisar los advisors de Supabase.
+- [x] 3.4 [qa-seguridad] Flujo en móvil (390x844) con Chrome DevTools: crear tarifas, generar un presupuesto con IA, ver partidas "Del catálogo" con su precio y confirmar precios antes de enviar.
+- [x] 3.5 [qa-seguridad] Editar y desactivar una tarifa usada y comprobar que el presupuesto existente mantiene precio y `tarifa_id`.
+- [x] 3.6 [qa-seguridad] Verificar requisito por requisito y escenario por escenario contra `specs/catalogo-tarifas/spec.md` y documentarlo en `docs/pruebas.md`.

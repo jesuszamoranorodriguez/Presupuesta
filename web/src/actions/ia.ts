@@ -243,12 +243,12 @@ export async function guardarPropuestaIA(
     return { error: "La propuesta recibida no es válida. Vuelve a generarla." };
   }
 
-  // Regenerar sustituye solo las líneas de IA: las añadidas a mano se quedan.
+  // Regenerar sustituye las líneas de IA y las del catálogo: las añadidas a mano se quedan.
   const { error: errorBorrado } = await supabase
     .from("partidas")
     .delete()
     .eq("presupuesto_id", presupuestoId)
-    .eq("origen", "ia");
+    .in("origen", ["ia", "catalogo"]);
 
   if (errorBorrado) {
     return {
