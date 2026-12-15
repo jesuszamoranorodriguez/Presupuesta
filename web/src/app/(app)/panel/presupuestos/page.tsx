@@ -10,7 +10,15 @@ import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { perfilCompleto, requerirSesion } from "@/lib/auth";
 import { formatearFecha } from "@/lib/format/fecha";
 import { formatearEuros } from "@/lib/format/moneda";
-import { esEstadoFiltrable, FILTROS_ESTADO } from "@/lib/presupuestos";
+import {
+  FILTROS_ESTADO,
+  type EstadoPresupuesto,
+} from "@/lib/presupuestos";
+import {
+  resumenCifras,
+  sanearBusqueda,
+  validarParametrosPresupuestos,
+} from "@/lib/presupuestos-filtros";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -22,6 +30,8 @@ type Props = {
     estado?: string;
     q?: string;
     eliminado?: string;
+    sort?: string;
+    direction?: string;
   }>;
 };
 
@@ -41,45 +51,74 @@ async function ContenidoPresupuestos({ searchParams }: Props) {
   }
 
   const parametros = await searchParams;
-  const estado = esEstadoFiltrable(parametros.estado)
-    ? parametros.estado
-    : undefined;
-  const q = (parametros.q ?? "").trim().slice(0, 80);
-  const busqueda = q.replace(/[,()"]/g, " ").trim();
+
+  // 1.1 — Validar parámetros de URL con Zod en el servidor.
+  const validado = validarParametrosPresupuestos({
+    q: parametros.q,
+    estado: parametros.estado,
+    sort: parametros.sort,
+    direction: parametros.direction,
+  });
+
+  const q = sanearBusqueda(validado.q);
+  const estado = validado.estado ?? undefined;
+  const sort = validado.sort ?? "creado_en";
+  const direction = validado.direction ?? "desc";
 
   const supabase = await createClient();
 
+  // 1.6 — Mantener el reseteo de presupuestos caducados.
   await supabase.rpc("caducar_presupuestos_vencidos");
+
+  // 1.2 — Búsqueda unificada en dos pasos (clientes primero, luego presupuestos).
+  let clientesIds: string[] = [];
+  if (q) {
+    const { data: clientes } = await supabase
+      .from("clientes")
+      .select("id")
+      .ilike("nombre", `%${q}%`);
+
+    clientesIds = (clientes ?? []).map((cliente) => cliente.id);
+  }
 
   let consulta = supabase
     .from("presupuestos")
     .select(
       "id, titulo, estado, total, creado_en, actualizado_en, cliente:clientes(nombre)",
-    )
-    .order("creado_en", { ascending: false });
+    );
 
+  // 1.3 — Filtro por estado (ignorar valores inválidos).
   if (estado) {
-    consulta = consulta.eq("estado", estado);
+    consulta = consulta.eq("estado", estado as EstadoPresupuesto);
   }
 
-  if (busqueda) {
-    const { data: clientes } = await supabase
-      .from("clientes")
-      .select("id")
-      .ilike("nombre", `%${busqueda}%`);
+  // 1.2 (paso 2) — Presupuestos con titulo ilike O cliente_id in los IDs.
+  const filtros: string[] = [];
 
-    const ids = (clientes ?? []).map((cliente) => cliente.id);
-    const filtros = [`titulo.ilike.%${busqueda}%`];
+  if (q) {
+    filtros.push(`titulo.ilike.%${q}%`);
+  }
 
-    if (ids.length) {
-      filtros.push(`cliente_id.in.(${ids.join(",")})`);
-    }
+  if (clientesIds.length) {
+    filtros.push(`cliente_id.in.(${clientesIds.join(",")})`);
+  }
 
+  if (filtros.length) {
     consulta = consulta.or(filtros.join(","));
   }
 
+  // 1.4 — Ordenación por creado_en o total, asc/desc (fecha desc por defecto).
+  consulta = consulta.order(sort, { ascending: direction === "asc" });
+
   const { data: presupuestos } = await consulta;
   const filas = presupuestos ?? [];
+
+  // 1.5 — Resumen de 3 cifras (solo tabla presupuestos, sin facturas).
+  const resumen = await resumenCifras(supabase, {
+    estado: estado ?? undefined,
+    q,
+    clientesIds,
+  });
 
   const hayFiltros = Boolean(estado || q);
 
@@ -92,6 +131,14 @@ async function ContenidoPresupuestos({ searchParams }: Props) {
 
     if (q) {
       parametrosFiltro.set("q", q);
+    }
+
+    if (sort) {
+      parametrosFiltro.set("sort", sort);
+    }
+
+    if (direction) {
+      parametrosFiltro.set("direction", direction);
     }
 
     const cadena = parametrosFiltro.toString();
@@ -126,6 +173,34 @@ async function ContenidoPresupuestos({ searchParams }: Props) {
         </Aviso>
       ) : null}
 
+      {/* 1.5 — Resumen de 3 cifras arriba del listado. */}
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="border border-tinta/15 rounded-lg p-4">
+          <p className="text-sm text-tinta/50 uppercase tracking-wider font-semibold">
+            Pendiente de respuesta
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">
+            {formatearEuros(resumen.pendienteRespuesta)}
+          </p>
+        </div>
+        <div className="border border-tinta/15 rounded-lg p-4">
+          <p className="text-sm text-tinta/50 uppercase tracking-wider font-semibold">
+            Aceptado sin facturar
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">
+            {formatearEuros(resumen.aceptadoSinFacturar)}
+          </p>
+        </div>
+        <div className="border border-tinta/15 rounded-lg p-4">
+          <p className="text-sm text-tinta/50 uppercase tracking-wider font-semibold">
+            Facturado
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">
+            {formatearEuros(resumen.facturado)}
+          </p>
+        </div>
+      </div>
+
       <div className="mt-8 flex flex-wrap gap-2">
         {FILTROS_ESTADO.map((filtro) => {
           const activo = (estado ?? "") === filtro.valor;
@@ -150,33 +225,67 @@ async function ContenidoPresupuestos({ searchParams }: Props) {
       <form
         method="get"
         action="/panel/presupuestos"
-        className="mt-4 flex flex-wrap items-center gap-2"
+        className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
       >
         {estado ? <input type="hidden" name="estado" value={estado} /> : null}
+        {q ? <input type="hidden" name="q" value={q} /> : null}
 
-        <label htmlFor="buscar-presupuestos" className="sr-only">
-          Buscar presupuestos
-        </label>
-        <input
-          id="buscar-presupuestos"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder="Buscar por título o cliente"
-          className="min-w-0 flex-1 border border-tinta/25 bg-white px-3 py-2 text-base text-tinta placeholder:text-tinta/40 focus:border-plano sm:max-w-sm"
-        />
-        <Boton type="submit" variante="secundario">
-          Buscar
-        </Boton>
+        <div className="flex flex-col sm:flex-row sm:items-end gap-2 w-full">
+          <label htmlFor="buscar-presupuestos" className="sr-only">
+            Buscar presupuestos
+          </label>
+          <input
+            id="buscar-presupuestos"
+            name="q"
+            type="search"
+            defaultValue={q ?? ""}
+            placeholder="Buscar por título o cliente"
+            className="min-w-0 flex-1 border border-tinta/25 bg-white px-3 py-2 text-base text-tinta placeholder:text-tinta/40 focus:border-plano"
+          />
+        </div>
 
-        {hayFiltros ? (
-          <Link
-            href="/panel/presupuestos"
-            className="px-2 py-2 text-sm font-medium text-plano underline-offset-4 hover:underline"
+        <div className="flex flex-col sm:flex-row sm:items-end gap-2 w-full sm:w-auto">
+          <label htmlFor="orden-por" className="sr-only">
+            Ordenar por
+          </label>
+          <select
+            id="orden-por"
+            name="sort"
+            defaultValue={sort}
+            className="border border-tinta/25 bg-white px-3 py-2 text-base text-tinta focus:border-plano flex-1 sm:w-auto"
           >
-            Limpiar
-          </Link>
-        ) : null}
+            <option value="creado_en">Fecha</option>
+            <option value="total">Importe</option>
+          </select>
+
+          <label htmlFor="orden-direccion" className="sr-only">
+            Dirección
+          </label>
+          <select
+            id="orden-direccion"
+            name="direction"
+            defaultValue={direction}
+            className="border border-tinta/25 bg-white px-3 py-2 text-base text-tinta focus:border-plano flex-1 sm:w-auto"
+          >
+            <option value="desc">Descendente</option>
+            <option value="asc">Ascendente</option>
+          </select>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-end gap-2 w-full sm:w-auto">
+          <Boton type="submit" variante="secundario" className="w-full sm:w-auto">
+            Buscar
+          </Boton>
+
+          {hayFiltros ? (
+            <Link
+              href="/panel/presupuestos"
+              className="px-2 py-2 text-sm font-medium text-plano underline-offset-4 hover:underline"
+            >
+              Limpiar
+            </Link>
+          ) : null}
+        </div>
       </form>
 
       <div className="mt-8 flex items-baseline justify-between gap-4">

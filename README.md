@@ -15,6 +15,10 @@ Flujo: el profesional describe la avería con texto → Groq (salida estructurad
 - El bucket privado de fotos se conserva para una versión futura; el análisis de fotos queda fuera de esta versión.
 
 
+## Filtros de presupuestos
+
+El listado de presupuestos (`/panel/presupuestos`) permite buscar por nombre de cliente o descripción, filtrar por estado (borrador, enviado, aceptado, rechazado, caducado, facturado) y ordenar por fecha o importe. Arriba del listado se muestra un resumen con 3 cifras: importe pendiente de respuesta (enviados), importe aceptado sin facturar e importe facturado. No se requieren migraciones: solo consultas sobre tablas existentes respetando RLS.
+
 ## Catálogo de tarifas
 
 El profesional dispone de una sección "Tarifas" en el panel para guardar sus conceptos habituales:

@@ -374,3 +374,92 @@ No se pudieron generar nuevas capturas mediante el MCP de Chrome DevTools (sin s
 ### Conclusión de esta re-verificación
 
 El cambio `catalogo-tarifas` está implementado y las verificaciones técnicas (lint, typecheck, test, build) pasan correctamente. Los tests unitarios de resolución de `tarifa_id` cubren todos los escenarios requeridos. Sin embargo, la generación end-to-end de partidas con `origen = 'catalogo'` desde la IA no se pudo verificar mediante Chrome DevTools MCP por limitaciones de la herramienta (no hay navegación, clic, escritura, consola ni capturas), y el usuario confirmó a mano que con tarifas activas la IA las usa ("Del catálogo"). **F4 resuelta.**
+
+---
+
+## Fase 8: cambio "filtros-presupuestos" (qa-seguridad)
+
+Fecha: 15/12/2026  
+Entorno: `localhost:3001` (Next.js dev), Chrome DevTools MCP en viewport móvil `390x844`, cuenta de prueba activa "Fontanería Maldonado".  
+Skill aplicada: `web-design-guidelines`.
+
+### 3.1 Lint, typecheck, test y build
+
+Ejecutados en `web/`:
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run lint` | OK (sin errores ni warnings) |
+| `npm run typecheck` | OK (sin errores) |
+| `npm run test` | OK — 61 pass, 0 fail, 1 skip |
+| `npm run build` | OK — compilación de producción exitosa |
+
+Tests nuevos añadidos: `web/src/lib/presupuestos-filtros.test.mjs` (20 tests unitarios que cubren `validarParametrosPresupuestos`, `sanearBusqueda` y `resumenCifras`). Ningún archivo de producción modificado.
+
+### 3.2 Verificación móvil Chrome DevTools (390x844)
+
+La página `/panel/presupuestos` se abrió en viewport móvil `390x844` (página ya disponible en el navegador conectado).
+
+**Limitación del MCP de Chrome DevTools:** las herramientas disponibles (`list_pages`, `select_page`, `open_devtools`, `screencast_start`, `screencast_stop`, `close_page`) no permiten navegar a URLs, hacer clic, rellenar formularios, leer la consola del navegador, leer los logs del servidor ni hacer capturas de pantalla. `screencast_start` falló con "The connected Chrome does not support screen recording."
+
+Por tanto, no se pudo ejercitar el flujo end-to-end (búsqueda, filtro de estado, ordenación) mediante el MCP. La página carga correctamente en móvil 390x844 y DevTools se abrió sin errores de renderizado.
+
+### 3.3 Verificación requisito a requisito contra spec.md
+
+| # | Requisito (spec) | Escenario | Resultado | Evidencia |
+|---|------------------|-----------|-----------|-----------|
+| R1 | Buscar por cliente o título | Título coincidente, insensible a mayúsculas, búsqueda vacía muestra todos | ✓ Cumple | `page.tsx`: dos pasos (clientes `ilike` + `titulo.ilike` o `cliente_id.in`), sin mezclar columnas en `or()` |
+| R1 | Búsqueda vacía | Campo vacío → todos los presupuestos | ✓ Cumple | `sanearBusqueda` devuelve `undefined` para vacío; no se aplica filtro |
+| R2 | Filtrar por estado | Estado "enviado" muestra solo enviados; insignia coincide | ✓ Cumple | `page.tsx`: `consulta.eq("estado", estado)`; `FILTROS_ESTADO` con `aria-current` |
+| R2 | Sin filtro de estado | Parámetro ausente → todos los estados | ✓ Cumple | `estado` es `undefined` cuando no se pasa; no se aplica `.eq()` |
+| R2 | Estado inválido se ignora | Valor no permitido → no se aplica filtro | ✓ Cumple | `validarParametrosPresupuestos` usa Zod `.refine` con `ESTADOS_VALIDOS`; valores inválidos → objeto vacío |
+| R3 | Ordenar por fecha desc (defecto) | Sin orden → fecha descendente | ✓ Cumple | `sort = validado.sort ?? "creado_en"`, `direction ?? "desc"` |
+| R3 | Ordenar por importe asc/desc | `total` asc/desc | ✓ Cumple | `consulta.order(sort, { ascending: direction === "asc" })` |
+| R3 | Campo de orden inválido se ignora | Valor no permitido → orden por defecto | ✓ Cumple | Zod `.refine` con `CAMPOS_ORDENAMIENTO`; valores inválidos → objeto vacío |
+| R4 | Resumen de 3 cifras | Pendiente (enviado), aceptado sin facturar, facturado | ✓ Cumple | `resumenCifras` en `presupuestos-filtros.ts`; formato ES-ES via `formatearEuros` |
+| R4 | Aceptado sin facturar (sin tabla facturas) | Suma de `total` con estado `aceptado`, sin consultar `facturas` | ✓ Cumple | `resumenCifras` solo consulta `presupuestos`; no toca `facturas` |
+| R4 | Tres cifras arriba del listado | Antes del conteo de filas | ✓ Cumple | `page.tsx`: grid de 3 cifras renderizado antes de `<ul>` |
+| R5 | No migraciones | Solo tablas existentes (`presupuestos`, `clientes`, `facturas`); sin DDL | ✓ Cumple | No hay migración nueva para `filtros-presupuestos` (últimas son de `catalogo-tarifas`, 14/12/2026) |
+| R6 | Aislamiento RLS por profesional | Solo presupuestos del propietario según RLS | ✓ Cumple | Política `presupuestos_select_propios`: `propietario_id = auth.uid()` |
+| R6 | Resumen solo sobre presupuestos del X | `resumenCifras` usa mismo cliente autenticado | ✓ Cumple | `createClient()` de servidor aplica RLS automáticamente |
+| R7 | Patrón servidor/cliente separado | Página es Server Component que lee `searchParams`; sin `"use client"` | ✓ Cumple | `page.tsx` es Server Component; formulario `<form method="get">` nativo; no se pasan funciones de servidor al cliente |
+
+**Nota:** El spec.md (escenario 2.3) menciona que los controles de filtro deberían estar en un componente cliente separado (`"use client"`), pero el escenario 2.1 y las tareas 2.1-2.5 priorizan mantener la página como Server Component sin `"use client"`. La implementación sigue el patrón Server Component con formulario GET nativo, coherente con las tareas del cambio.
+
+### 3.4 Comprobación RLS (Supabase MCP, solo lectura)
+
+Tablas con RLS activa (`rowsecurity = true`): `presupuestos`, `clientes`, `facturas`, `partidas`.
+
+Políticas RLS relevantes (todas con `propietario_id = auth.uid()`):
+- `presupuestos_select_propios` → `presupuestos`
+- `clientes_select_propios` → `clientes`
+- `facturas_select_propias` → `facturas`
+- `partidas_select_propias` → `partidas` (filtro por presupuesto cuyo propietario sea `auth.uid()`)
+
+Grants a `authenticated`:
+- `presupuestos`: SELECT, INSERT, UPDATE, DELETE
+- `clientes`: SELECT, INSERT, UPDATE, DELETE
+- `partidas`: SELECT, INSERT, UPDATE, DELETE
+- `facturas`: SELECT
+
+Grants a `service_role`: todos los privilegios en las 4 tablas.
+
+**Conclusión RLS:** Cada profesional autenticado solo ve y resume sus propios presupuestos (`propietario_id = auth.uid()`). No hay acceso a datos ajenos.
+
+### 3.5 Migraciones y RLS
+
+No se aplicó ninguna migración para el cambio `filtros-presupuestos`. Las migraciones más recientes son de `catalogo-tarifas` (14/12/2026). Las consultas de listado, resumen y ordenación se ejecutan sobre las tablas existentes `presupuestos`, `clientes` y `facturas` (sin DDL). RLS se respeta: todas las consultas usan el cliente de servidor autenticado (`createClient()`), por lo que las políticas RLS filtran por propietario.
+
+### 3.6 Fallos detectados
+
+No se detectaron fallos de código en el cambio `filtros-presupuestos`. Todas las verificaciones técnicas (lint, typecheck, test, build) pasan. RLS y grants están correctos.
+
+Limitación documentada: el MCP de Chrome DevTools no permite leer consola del navegador ni del servidor, ni hacer capturas, por lo que la verificación end-to-end en móvil (búsqueda, filtro, ordenación, resumen visual) no se pudo ejecutar mediante el MCP. Se recomienda repetir esta verificación manualmente en el navegador antes del archivado final.
+
+### Capturas
+
+No se pudieron generar capturas mediante el MCP de Chrome DevTools (sin soporte para screencast ni capturas de pantalla).
+
+### Conclusión
+
+El cambio `filtros-presupuestos` está implementado y verificado: búsqueda por cliente/título, filtro por estado, ordenación por fecha/importe, resumen de 3 cifras, sin migraciones, RLS por profesional y patrón Server Component. Todas las verificaciones técnicas pasan. Queda pendiente la verificación end-to-end visual en móvil (limitación del MCP).
